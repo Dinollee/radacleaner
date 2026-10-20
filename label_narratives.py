@@ -111,7 +111,7 @@ def rank_fakes(fakes, data):
         display_text = verdict or one_line or f["title"][:200]
         out.append({"title": f["title"], "url": f["url"], "source": f["source"],
                     "category": category, "display_text": display_text,
-                    "significance": sig})
+                    "one_line": one_line, "significance": sig})
     return sorted(out, key=lambda f: -f["significance"])
 
 
