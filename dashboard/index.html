@@ -414,8 +414,24 @@ tr.former-deputy:hover td { opacity: 0.75; }
 .law-timeline { max-height: 230px; overflow-y: auto; border-left: 2px solid var(--border); padding-left: 12px; margin-left: 4px; }
 .law-timeline-item { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.45; padding: 4px 0; }
 .law-timeline-date { color: var(--text2); white-space: nowrap; min-width: 76px; }
-.law-vote { padding: 8px 10px; background: var(--bg); border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; line-height: 1.45; }
-.law-vote-counts { color: var(--text2); font-size: 12px; margin-top: 3px; }
+.law-vote { background: var(--bg); border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; line-height: 1.45; overflow: hidden; }
+.law-vote-head { padding: 9px 11px; cursor: pointer; }
+.law-vote-head:hover { background: var(--hover); }
+.law-vote-title { font-weight: 600; }
+.law-vote-counts { color: var(--text2); font-size: 12px; margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.law-vote-count-btn { border: none; background: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+.law-vote-count-btn:hover { text-decoration: underline; }
+.law-vote-count-btn.lv-za { color: var(--green); }
+.law-vote-count-btn.lv-no { color: var(--red); }
+.law-vote-count-btn.lv-ab { color: var(--orange); }
+.law-vote-count-btn.lv-np { color: var(--muted); }
+.law-vote-bar { height: 8px; margin-top: 6px; }
+.law-vote-toggle { border: none; background: none; padding: 4px 0 0; font: inherit; font-size: 11px; color: var(--blue); cursor: pointer; }
+.law-vote-toggle:hover { text-decoration: underline; }
+.law-vote-body { display: none; border-top: 1px solid var(--border); }
+.law-vote.expanded .law-vote-body { display: block; }
+.law-vote-body .deputies-filter { border-top: none; padding: 8px 11px; }
+.law-vote-body .deputies-list { padding: 0 11px 9px; max-height: 260px; }
 
 @media (max-width: 900px) {
   .lc-flow { flex-direction: column; }
@@ -1683,10 +1699,34 @@ function renderLawModal(data) {
   }
 
   if (votes.length) {
-    html += '<div class="law-modal-section"><h3>Голосування</h3>' + votes.map(v => `<div class="law-vote">
-      <div>${escHtml(v.title || 'Голосування')}</div>
-      <div class="law-vote-counts">${v.vote_date ? escHtml(String(v.vote_date).slice(0, 16)) + ' · ' : ''}За: ${Number(v.yes_count || 0)} · Проти: ${Number(v.no_count || 0)} · Утримались: ${Number(v.abstain_count || 0)}</div>
-    </div>`).join('') + '</div>';
+    html += '<div class="law-modal-section"><h3>Поіменні голосування</h3>' + votes.map(v => {
+      const vid = Number(v.vote_id);
+      const yes = Number(v.yes_count || 0), no = Number(v.no_count || 0);
+      const abstain = Number(v.abstain_count || 0);
+      const absent = Number(v.not_present_count || 0) + Number(v.absent_count || 0);
+      const total = yes + no + abstain + absent || 1;
+      const w = p => Math.round(p / total * 100);
+      return `<div class="law-vote" data-vote-id="${vid}">
+        <div class="law-vote-head" data-law-vote-toggle="${vid}">
+          <div class="law-vote-title">${escHtml(v.title || 'Голосування')}</div>
+          <div class="law-vote-counts">
+            ${v.vote_date ? `<span>${escHtml(String(v.vote_date).slice(0, 16))}</span>` : ''}
+            <button type="button" class="law-vote-count-btn lv-za" data-law-vote-filter="za" data-vote-id="${vid}">За: ${yes}</button>
+            <button type="button" class="law-vote-count-btn lv-no" data-law-vote-filter="no" data-vote-id="${vid}">Проти: ${no}</button>
+            <button type="button" class="law-vote-count-btn lv-ab" data-law-vote-filter="ab" data-vote-id="${vid}">Утримались: ${abstain}</button>
+            ${absent ? `<button type="button" class="law-vote-count-btn lv-np" data-law-vote-filter="np" data-vote-id="${vid}">Відсутні: ${absent}</button>` : ''}
+          </div>
+          <div class="vote-bar law-vote-bar" aria-hidden="true">
+            <div class="vote-bar-seg" style="width:${w(yes)}%;background:var(--green)"></div>
+            <div class="vote-bar-seg" style="width:${w(no)}%;background:var(--red)"></div>
+            <div class="vote-bar-seg" style="width:${w(abstain)}%;background:var(--orange)"></div>
+            <div class="vote-bar-seg" style="width:${w(absent)}%;background:var(--muted)"></div>
+          </div>
+          <button type="button" class="law-vote-toggle" data-law-vote-toggle="${vid}" aria-expanded="false">▼ Показати депутатів</button>
+        </div>
+        <div class="law-vote-body"></div>
+      </div>`;
+    }).join('') + '</div>';
   }
 
   if (sponsors.length) {
@@ -1701,8 +1741,109 @@ function renderLawModal(data) {
   return html;
 }
 
+// Law modal: lazy-loaded roll-call deputies
+const _voteDeputiesCache = new Map();
+
+function voteCodeKey(code) {
+  if (code === 'yes') return 'za';
+  if (code === 'no') return 'no';
+  if (code === 'abstain') return 'ab';
+  return 'np';
+}
+
+async function getVoteDeputies(voteId) {
+  if (!_voteDeputiesCache.has(voteId)) {
+    const data = await api('/api/votes/' + encodeURIComponent(voteId) + '/deputies');
+    _voteDeputiesCache.set(voteId, Array.isArray(data.deputies) ? data.deputies : []);
+  }
+  return _voteDeputiesCache.get(voteId);
+}
+
+function renderLawVoteDeputies(block, deputies) {
+  const body = block.querySelector('.law-vote-body');
+  if (!deputies.length) {
+    body.innerHTML = '<p class="law-empty" style="padding:10px;margin:0">Немає даних поіменного голосування</p>';
+    return;
+  }
+  const counts = { za: 0, no: 0, ab: 0, np: 0 };
+  deputies.forEach(d => { counts[voteCodeKey(d.vote_code)]++; });
+  const filterBtn = (key, label) =>
+    `<button type="button" class="filter-btn${key === 'all' ? ' active' : ''}" data-law-vote-filter-btn="${key}">${label} (${key === 'all' ? deputies.length : counts[key]})</button>`;
+  let html = `<div class="deputies-filter">
+    ${filterBtn('all', 'Всі')}${filterBtn('za', 'За')}${filterBtn('no', 'Проти')}${filterBtn('ab', 'Утримались')}${filterBtn('np', 'Відсутні')}
+  </div><div class="deputies-list">`;
+  deputies.forEach(d => {
+    const vc = voteCodeKey(d.vote_code);
+    const label = vc === 'za' ? '✅ За' : vc === 'no' ? '❌ Проти' : vc === 'ab' ? '⏸️ Утримався' : '⬜ Відсутній';
+    html += `<div class="deputy-row" data-vc="${vc}">
+      <span class="dep-name"><span class="vote-deputy-faction" style="background:${factionColor(d.mp_faction)}"></span>${escHtml(d.mp_name || '')}</span>
+      <span class="dep-faction">${escHtml(d.mp_faction || '')}</span>
+      <span class="dep-vote v-${vc}">${label}</span>
+    </div>`;
+  });
+  body.innerHTML = html + '</div>';
+}
+
+function applyLawVoteFilter(block, type) {
+  if (!block) return;
+  const body = block.querySelector('.law-vote-body');
+  if (!body) return;
+  body.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.lawVoteFilterBtn === type));
+  body.querySelectorAll('.deputy-row').forEach(row => {
+    row.style.display = (type === 'all' || row.dataset.vc === type) ? '' : 'none';
+  });
+}
+
+async function openLawVote(voteId, filter) {
+  const block = document.querySelector(`.law-vote[data-vote-id="${voteId}"]`);
+  if (!block) return;
+  const body = block.querySelector('.law-vote-body');
+  const toggle = block.querySelector('.law-vote-toggle');
+  if (!block.classList.contains('expanded')) {
+    block.classList.add('expanded');
+    if (toggle) { toggle.setAttribute('aria-expanded', 'true'); toggle.textContent = '▲ Згорнути депутатів'; }
+  }
+  if (!body.dataset.loaded) {
+    body.innerHTML = '<div class="loading" style="padding:14px"><div class="spinner"></div></div>';
+    try {
+      const deputies = await getVoteDeputies(voteId);
+      if (!block.isConnected) return;
+      renderLawVoteDeputies(block, deputies);
+      body.dataset.loaded = '1';
+    } catch (e) {
+      body.innerHTML = '<p class="law-empty" style="padding:10px;margin:0;color:var(--red)">Не вдалося завантажити список депутатів</p>';
+      return;
+    }
+  }
+  if (filter) applyLawVoteFilter(block, filter);
+}
+
+function toggleLawVote(voteId) {
+  const block = document.querySelector(`.law-vote[data-vote-id="${voteId}"]`);
+  if (!block) return;
+  if (block.classList.contains('expanded')) {
+    block.classList.remove('expanded');
+    const toggle = block.querySelector('.law-vote-toggle');
+    if (toggle) { toggle.setAttribute('aria-expanded', 'false'); toggle.textContent = '▼ Показати депутатів'; }
+  } else {
+    openLawVote(voteId);
+  }
+}
+
 // New home interactions (kept separate from the legacy table handlers)
 document.addEventListener('click', e => {
+  const voteCountBtn = e.target.closest('.law-vote-count-btn[data-law-vote-filter]');
+  if (voteCountBtn) { openLawVote(voteCountBtn.dataset.voteId, voteCountBtn.dataset.lawVoteFilter); return; }
+
+  const voteFilterBtn = e.target.closest('.law-vote-body .filter-btn[data-law-vote-filter-btn]');
+  if (voteFilterBtn) {
+    applyLawVoteFilter(voteFilterBtn.closest('.law-vote'), voteFilterBtn.dataset.lawVoteFilterBtn);
+    return;
+  }
+
+  const voteToggle = e.target.closest('[data-law-vote-toggle]');
+  if (voteToggle) { toggleLawVote(voteToggle.dataset.lawVoteToggle); return; }
+
   const stageBtn = e.target.closest('.lc-stage[data-lc-stage]');
   if (stageBtn) { openLifecycleStage(stageBtn.dataset.lcStage); return; }
 

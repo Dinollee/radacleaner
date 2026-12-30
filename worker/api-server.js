@@ -297,6 +297,25 @@ app.get('/api/votes', async (req, res) => {
   } catch (e) { error(res, e.message, 500); }
 });
 
+// --- VOTE DEPUTIES (lazy-loaded list for law modal) ---
+app.get('/api/votes/:voteId/deputies', async (req, res) => {
+  try {
+    const voteId = Number(req.params.voteId);
+    if (!Number.isInteger(voteId) || voteId <= 0) return error(res, 'Invalid vote id', 400);
+    const deputies = await q(`
+      SELECT COALESCE(m.name, mv.mp_name) AS mp_name,
+             COALESCE(m.faction, mv.mp_faction) AS mp_faction,
+             vs.code AS vote_code, vs.label AS vote_label
+      FROM mp_votes mv
+      JOIN vote_statuses vs ON mv.status_id = vs.id
+      LEFT JOIN mps m ON m.id = mv.mp_id
+      WHERE mv.vote_id = $1
+      ORDER BY mp_faction NULLS LAST, mp_name
+    `, [voteId]);
+    json(res, { deputies }, 200, 300);
+  } catch (e) { error(res, e.message, 500); }
+});
+
 // --- DEPUTY ---
 app.get('/api/deputies/:name', async (req, res) => {
   try {
