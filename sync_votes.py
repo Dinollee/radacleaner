@@ -7,13 +7,15 @@ Usage:
     python sync_votes.py --all          — всі відомі закони з голосуваннями
     python sync_votes.py --recent 10    — останні 10 голосувань з кожного закону
 """
+import html as html_lib
 import json
 import re
 import sys
 import time
 import urllib.parse
-import urllib.request
 from datetime import datetime
+
+import requests
 
 from src.config import log
 from src.d1_client import d1_query, d1_exec
@@ -52,90 +54,62 @@ STATUS_MAP = {
 STATUS_IDS = {"yes": 1, "no": 2, "abstain": 3, "not_present": 4, "absent": 5}
 
 
+MEETING_BASE = "https://meeting.rada.gov.ua/work/vote"
+MEETING_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36",
+    "Referer": "https://itd.rada.gov.ua/billinfo/Bills/Card/",
+}
+
+# CSS-класи картки депутата на meeting.rada.gov.ua → код статусу
+CARD_STATUS = {"for": "yes", "against": "no", "abstain": "abstain",
+               "novote": "not_present", "absent": "absent"}
+POINT_STATUS = {"point-for": "yes", "point-against": "no", "point-abstain": "abstain",
+                "point-novote": "not_present", "point-absent": "absent"}
+
+
 def fetch_url(url, timeout=30):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read()
-    try:
-        return raw.decode("windows-1251")
-    except Exception:
-        return raw.decode("utf-8", errors="replace")
+    resp = requests.get(url, headers=MEETING_HEADERS, timeout=timeout)
+    resp.raise_for_status()
+    return resp.text
 
 
 def find_g_ids(bill_number):
-    zn = bill_number.replace("/", "%2F")
-    # URL-encode any non-ASCII characters
-    zn = urllib.parse.quote(zn, safe="%")
-    url = f"https://w1.c1.rada.gov.ua/pls/radan_gs09/ns_zakon_gol_dep_wohf?zn={zn}"
-    html = fetch_url(url)
-    return [int(x) for x in re.findall(r"ns_golos\?g_id=(\d+)", html)]
+    """g_id голосувань закону — iframe «Результати голосування» картки закону."""
+    zn = urllib.parse.quote(bill_number, safe="")
+    html = fetch_url(f"{MEETING_BASE}/voting/{zn}_skl9.frame")
+    ids = []
+    for x in re.findall(r"vot-(\d+)_skl9", html):
+        if int(x) not in ids:
+            ids.append(int(x))
+    return ids
 
 
 def parse_vote_page(g_id):
-    url = f"http://w1.c1.rada.gov.ua/pls/radan_gs09/ns_golos?g_id={g_id}"
-    html = fetch_url(url)
-    lines = [l.strip() for l in html.split("\n") if l.strip()]
+    html = fetch_url(f"{MEETING_BASE}/vot-{g_id}_skl9")
 
-    # Results — search in raw HTML (results are in <br> separated line)
     results = {}
-    m = re.search(r"За\s*:\s*(\d+)", html)
-    if m: results["yes"] = int(m.group(1))
-    m = re.search(r"Проти\s*:\s*(\d+)", html)
-    if m: results["no"] = int(m.group(1))
-    m = re.search(r"Утрималися\s*:\s*(\d+)", html)
-    if m: results["abstain"] = int(m.group(1))
-    m = re.search(r"Не голосували\s*:\s*(\d+)", html)
-    if m: results["not_present"] = int(m.group(1))
-    m = re.search(r"Відсутні\s*:\s*(\d+)", html)
-    if m: results["absent"] = int(m.group(1))
+    for cls, num in re.findall(r'<li class="(point-[a-z]+)">[^<]*<b>(\d+)</b>', html):
+        if cls in POINT_STATUS:
+            results[POINT_STATUS[cls]] = int(num)
 
-    # Date
     vote_date = None
-    for line in lines:
-        dm = re.search(r"(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})", line)
-        if dm:
-            try:
-                vote_date = f"{dm.group(3)}-{dm.group(2)}-{dm.group(1)} {dm.group(4)}:{dm.group(5)}"
-            except ValueError:
-                pass
-            break
+    dm = re.search(r"(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})", html)
+    if dm:
+        vote_date = f"{dm.group(3)}-{dm.group(2)}-{dm.group(1)} {dm.group(4)}:{dm.group(5)}"
 
-    # Title
+    tm = re.search(r"<title>(.*?)</title>", html, re.S)
     title = ""
-    for line in lines:
-        if "голосування" in line.lower() and len(line) > 50:
-            title = line[:300]
-            break
+    if tm:
+        title = html_lib.unescape(re.sub(r"\s+", " ", tm.group(1)).split(" / ")[0].strip())[:500]
 
-    # MPs — HTML structure: <div class="dep">Name</div><div class="golos">Status</div>
     mps = []
-    # Find all <li id="0idd..."> blocks after "Версія для друку"
-    print_idx = html.find("Версія для друку")
-    if print_idx == -1:
-        print_idx = 0
-    section = html[print_idx:]
-
-    # Extract deputy blocks
-    dep_pattern = re.compile(
-        r'<div class="dep">([^<]+)</div>\s*<div class="golos">(.*?)</div>',
-        re.DOTALL
-    )
-    for match in dep_pattern.finditer(section):
-        mp_name = match.group(1).strip()
-        raw_status = re.sub(r'<[^>]+>', '', match.group(2)).strip().lower()
-
-        status_code = None
-        for sn, code in STATUS_MAP.items():
-            if raw_status == sn:
-                status_code = code
-                break
-
-        if status_code and len(mp_name) > 3:
-            mps.append({
-                "name": mp_name,
-                "faction": "",
-                "status": status_code,
-            })
+    for block in re.split(r'(?=<li id="mp\d+")', html)[1:]:
+        block = block.split("</li>")[0]
+        cm = re.search(r'class="mp-card[^"]*?\b(for|against|abstain|novote|absent)\b', block)
+        nm = re.search(r'<span class="short[^"]*">.*?</i>\s*([^<]+)</span>', block, re.S)
+        if cm and nm:
+            mps.append({"name": nm.group(1).strip(), "faction": "",
+                        "status": CARD_STATUS[cm.group(1)]})
 
     return {
         "g_id": g_id,
@@ -200,9 +174,17 @@ def save_vote(vote_data, bill_number=None):
     for m in mps_rows:
         mps_lookup[m["name"]] = {"id": m["id"], "faction": m["faction"] or ""}
 
+    # історичні прізвища (deputy_aliases): «Ар'єв В.І.» → «Ар’єв В.І.»
+    aliases = {a["old_name"]: a["new_name"]
+               for a in d1_query("SELECT old_name, new_name FROM deputy_aliases")}
+
     mps = vote_data.get("mps", [])
-    valid_mps = [(mps_lookup.get(mp["name"], {}).get("id"), STATUS_IDS[mp["status"]])
-                 for mp in mps if STATUS_IDS.get(mp["status"])]
+    valid_mps = []
+    for mp in mps:
+        if not STATUS_IDS.get(mp["status"]):
+            continue
+        hit = mps_lookup.get(mp["name"]) or mps_lookup.get(aliases.get(mp["name"], ""))
+        valid_mps.append((hit["id"] if hit else None, STATUS_IDS[mp["status"]]))
 
     # Insert mp_votes using mp_id FK
     for i in range(0, len(valid_mps), 20):

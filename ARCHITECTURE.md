@@ -125,7 +125,7 @@ LEGISLATION = overall гармонізація (calc_harmonization.py: total_sig
 | bill_sync.py | Bill sync from RADA bulk JSON (status, documents, **authors**, isUrgent, isEuro) |
 | sync_bill_passings.py | Bill passings from bulk JSON (1x/day) |
 | sync_bill_passings_html.py | **Bill passings from HTML (every 4h): АКТИВНІ закони (остання подія ≤7 днів) першими, потім ніколи не синхронізовані, потім ротация застарілих (500/запуск)** |
-| sync_votes.py / sync_votes_bulk.py | Fetch voting records. Bulk (6h): дві групи — stage≥2 з updated_at за 4 дні (нові голоси = новий статус) + voteless зі статусом, що передбачає пленарне голосування; парсить ЛИШЕ нові g_id (diff vs votes); `--since YYYY-MM-DD` — catch-up. ⚠️ Прогрес-файл чорним списком вилучено (2026-10-08) — див. RESEARCH T4 |
+| sync_votes.py / sync_votes_bulk.py | Fetch voting records from **meeting.rada.gov.ua**: `work/vote/voting/{bill_number}_skl9.frame` → g_id (`vot-NNNN_skl9`) → `work/vote/vot-{g_id}_skl9` (per-MP card HTML: `mp-card` class for/against/abstain/novote/absent; names = `mps.name` short form, resolved via deputy_aliases). ⚠️ Старий `w1.c1.rada.gov.ua/pls/radan_gs09/*` видалено з DNS ~04.11.2026 (403 з 28.10) — голосування не синкалися 28.10–30.12. Bulk (6h): дві групи Bulk (6h): дві групи — stage≥2 з updated_at за 4 дні (нові голоси = новий статус) + voteless зі статусом, що передбачає пленарне голосування; парсить ЛИШЕ нові g_id (diff vs votes); `--since YYYY-MM-DD` — catch-up. ⚠️ Прогрес-файл чорним списком вилучено (2026-10-08) — див. RESEARCH T4 |
 | sync_mp_factions.py | Deputy faction membership |
 | sync_mp_bills.py | Bills per deputy (FULL NAME matching!) |
 | sync_mp_stats.py | Voting stats per deputy (ПЯ/ПДА/ВКП) + adoption_rate |
@@ -135,7 +135,7 @@ LEGISLATION = overall гармонізація (calc_harmonization.py: total_sig
 | calc_kpi_v12.py | **ІЕД**: 6 equal-weight categories (C1-C6) |
 | calc_eu_llm.py | EU Score from LLM aggregation (raw_analysis) |
 | sync_eu_tracker.py | EU cluster monitoring (EC RSS + Європравда) + авто-детекція відкриттів кластерів → eu_cluster_status. Пуш: групування за категорією («🔓 Відкриття кластера N» окремо, «📜 Реформи», «💰 Фінансування»), переклад en→uk батчем через nemotron, дедуп по md5(url) |
-| sync_schedule_legacy.py | Plenary calendar from w1.c1.rada.gov.ua (daily 07:30) |
+| sync_schedule_legacy.py | Plenary calendar from **meeting.rada.gov.ua/work/main/daypYYYYMM** (daily 07:30): дні з `<div class="event">Пленарні засідання` → rada_schedule (event_type='plenary'). `--since YYYYMM` — бекфіл. Старий w1.c1.rada.gov.ua мертвий. |
 | sync_committee_schedule.py | Committee meetings from committees.rada.gov.ua (daily 07:40) |
 | sync_holidays.py | Holidays → rada_schedule |
 | sync_info_monitor.py | **Info attack collector** (every 30 min): factcheck RSS + t.me/s disinfo channels → info_items (simhash dedup) |
@@ -294,6 +294,8 @@ Current status (2026-10-09): **ІЕД v12 + аналітика впливу + ci
 - **Класифікація процедурних (3 пункти)**: МЕЖА КЛАСИФІКАЦІЇ в `prompts.py` **і** `rag_engine.CHUNK1_PROMPT` (chunk-етап має власний промпт + early-stop — правки тільки в FINAL не працювали); детермінований тайбрейкер `PROCEDURAL_TITLE_RE` (з `\b`, лише true-напрямок) + data-fix 78; рераналіз: хибно-процедурних «Проєкт Закону» **67→10**. Методологія v2.2 (дашборд prod).
 - **Аудит 5 stage-4 + гігієна карточок**: PROCEDURAL_IMPACT нарешті застосовується (3084 рядки), HTML-entities у 67 title (unescape у `_exec_bill`), мовні викачки в json_data. Виявлено: llm_client тихий hang (kill+`timeout`-обгортка), `d1_query` literal `%` → `%%`.
 
+**Остання сесія (2026-12-30):** votesync + пленарний календар оживлено. `w1.c1.rada.gov.ua` помер (403 з 28.10, NXDOMAIN з 04.11) → джерело `meeting.rada.gov.ua`: `work/vote/voting/{bn}_skl9.frame` → `work/vote/vot-{id}_skl9` (картки `mp-card for/against/abstain/novote/absent`, імена = коротка форма `mps.name` + `deputy_aliases`), календар `work/main/daypYYYYMM` (подія `<div class="event">Пленарні засідання`). Catch-up `--since 2026-10-01`: +319 голосувань / +124k mp_votes (max vote_date 14.10 → 23.12); календар `--since 202608`: 44 пленарні дати (max 23.12). LLM-модель: `nemotron-3-ultra-550b-a55b:free` (стара super-120b — 404/410).
+
 ## Rules
 - NEVER match deputies by last name alone — always full name
 - mps.rada_uid is the stable identity key (from RADA API person.id); text names are mutable
@@ -310,5 +312,6 @@ Current status (2026-10-09): **ІЕД v12 + аналітика впливу + ci
 - `json_data.has_risks` — обов'язковий ключ: фронтенд фільтрує рендеринг ризиків за ним. rag_engine гарантує його для непроцедурних аналізів (модель nemotron іноді пропускає; міграція 017 бекфіллила 246 старих рядків)
 - **citizen_impact push notifications**: при статусі "Закон підписано" → monitor.py надсилає окремий пуш для законів з `affects_citizens=true` (B variant), решта йде в групі статусів (A variant). Кнопка 📜 «Закони» в /sub — увімк/вимк (`bot_subscribers.laws_signed`, default TRUE). Рендер: `src/telegram_notifier.py` → `format_citizen_impact()` (блоки «Було/Стане», без обрізання, HTML-екранування) + `chunk_blocks()` (ділить на повідомлення ≤4000 по межах блоків). Використовують monitor.py (`_format_law_impact_messages`) і telegram_bot.py (картка /bill).
 - **`is_procedural` — гібридна класифікація (2026-10-09)**: LLM (зрідка хибить, відносячи substantive до процедурних) + детермінований тайбрейкер `PROCEDURAL_TITLE_RE` у rag_engine — **лише true-напрямок** (ПРОЦЕДУРНИЙ понад LLM для заголовків «порядок денний / депутатський запит / зміни до регламенту»). `\b` в regex обов'язковий — без нього «приведення порядку оподаткування» (ПК/МК) матчило як процедурне. Chunk-етап робить early-stop (`if is_procedural: return`) і має **ВЛАСНИЙ** промпт `CHUNK1_PROMPT` — бордерлайн-правки класифікації додавати в **ОБИДВА** промпти (prompts.py FINAL + rag_engine CHUNK1), інакше вони не доходять до ранніх стопів.
+- `w1.c1.rada.gov.ua` (pls/radan_gs09) — МЕРТВИЙ хост (NXDOMAIN з ~04.11.2026): голосування/календар тепер на `meeting.rada.gov.ua` (`work/vote/vot-{id}_skl9`, `work/main/daypYYYYMM`); старі `/pls/*` на itd редиректять на idsrv
 - One session = one logical step = one commit
 - Before finishing: self-reflection — did I add dependencies/tables/scripts/APIs not in ARCHITECTURE.md?
