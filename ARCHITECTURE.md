@@ -79,6 +79,14 @@ Three categories:
 - **All dates**: dd.mm.yyyy format, UTC→Kyiv timezone conversion
 - **API**: `/api/deputies` returns `ked12`, `kedDisc12`, `kedLegis12`, `kedEff12`, `kedComm12`, `kedReq12`, `kedImpact12`, `kedRank12`
 
+### Home dashboard (2026-12-30, dev)
+- Main screen (`dashboard/index.html`) = interactive bill lifecycle map + signed-law impact feed:
+  - lifecycle counts from `/api/lifecycle` (registered → committee → second_reading → president → signed, plus rejected branch); stage click loads `/api/laws?mode=stage&stage=...`
+  - feed from `/api/laws?mode=impact` (1 459 signed laws with `citizen_impact.changes`) or `mode=signed` (all 1 843 signed laws), filters `tag` + `q`, pagination, tags derived deterministically from `citizen_impact.who/headline`
+  - law card opens `/api/laws/:id` modal (citizen impact, passings timeline, votes, sponsors, links)
+  - old hub widgets (threats/KPI/EU/info attacks/clubs/lobbying/schedule) moved to secondary section «Розширений аналіз»; header counters removed
+- ⚠️ Lifecycle mapping is based on `current_status`/`stage` (see `LIFECYCLE_CASE` in `worker/api-server.js`); `stage=4` is NOT used as the signed-laws list — only `current_status='Закон підписано'`.
+
 ### Auto-recalculation
 - `radacleaner-mpstats.timer` (every 6h): sync factions → sync stats (with adoption_rate) → calc_kpi_v12
 - `sync_eu_tracker.timer` (daily 09:00): EU cluster news monitoring + Telegram alerts
@@ -159,7 +167,7 @@ LEGISLATION = overall гармонізація (calc_harmonization.py: total_sig
 | telegram_notifier.py | Telegram alerts (send_message, format_risk/status) |
 | d1_client.py | PostgreSQL client (auto-converts ? → %s) |
 | worker/api-server.js | Express API (port 8788) — bills, deputies, EU integration index, schedule, info-digest, voting-clubs, interests |
-| dashboard/index.html | Cloudflare Pages frontend — single-page app: Дашборд, Закони (таб «🏛 Лобіювання»), Депутати (ІЕД + radar + Портрет + Однодумці + Профіль інтересів + Бізнес за декларацією), Графік (календар активностей), EU Alignment (індекс євроінтеграції), Інфоатаки, Клуби (крос-фракційні пари + реєстр лобіювання НАЗК), Бот (підключення до @RadaCleaner_bot) |
+| dashboard/index.html | Cloudflare Pages frontend — single-page app: Дашборд (життєвий цикл + стрічка підписаних законів), Розширений аналіз (старі віджети ризиків/ІЕД), Закони (таб «🏛 Лобіювання»), Депутати (ІЕД + radar + Портрет + Однодумці + Профіль інтересів + Бізнес за декларацією), Графік (календар активностей), EU Alignment (індекс євроінтеграції), Інфоатаки, Клуби (крос-фракційні пари + реєстр лобіювання НАЗК), Бот (підключення до @RadaCleaner_bot) |
 | scripts/sync_prompt_to_dashboard.py | Синхронізація тексту промптів у методологію дашборда (маркери PROMPT-SYSTEM/PROMPT-MAIN) — запускати після кожної зміни src/prompts.py |
 
 ## Night Batch (UPDATED 2026-07-15)
@@ -226,7 +234,7 @@ LEGISLATION = overall гармонізація (calc_harmonization.py: total_sig
 ## API
 - Express: `https://api.dino.pp.ua` (tunnel → localhost:8788)
 - Dashboard: Cloudflare Pages static site
-- Key endpoints: `/api/bills`, `/api/deputies`, `/api/deputies/:name`, `/api/eu-alignment` (EU integration index v1 + clusters/timeline/news + legacy compat), `/api/eu-alignment/trend`, `/api/schedule`, `/api/plenary-sessions`, `/api/activity-calendar` (bills activity + votes/committee/eu), `/api/activity-day`, `/api/info-digest` (нарративи дня + атаки), `/api/voting-clubs` (клуби голосування: `?limit=` топ крос-фракційних пар, `?mp=ID` однодумці депутата), `/api/interests?mp=ID` (профіль інтересів за галузями), `/api/dashboard` (unified)
+- Key endpoints: `/api/bills`, `/api/deputies`, `/api/deputies/:name`, `/api/eu-alignment` (EU integration index v1 + clusters/timeline/news + legacy compat), `/api/eu-alignment/trend`, `/api/schedule`, `/api/plenary-sessions`, `/api/activity-calendar` (bills activity + votes/committee/eu), `/api/activity-day`, `/api/info-digest` (нарративи дня + атаки), `/api/voting-clubs` (клуби голосування: `?limit=` топ крос-фракційних пар, `?mp=ID` однодумці депутата), `/api/interests?mp=ID` (профіль інтересів за галузями), `/api/lifecycle` (counts етапів), `/api/laws` (`mode=impact|signed|stage`, `tag`, `q`, `limit`, `offset`), `/api/laws/:id` (легка картка + citizen_impact + passings/votes/sponsors), `/api/dashboard` (unified)
 - Timezone: all date queries convert UTC→Europe/Kyiv
 - ⚠️ Календар активностей: «зміни» рахуються за ОФІЦІЙНОЮ датою події (`bill_passings.pass_date` — та сама, що в хронології картки закону), а НЕ за моментом виявлення синком (`change_log.created_at`) — інакше вечірні події з'їжджали на наступний день. «Нові» — за моментом появи в моніторингу (офіційної дати реєстрації немає в 100% покриття).
 - Dashboard deploy: `npx wrangler pages deploy dashboard --project-name radacleaner-dashboard`

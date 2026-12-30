@@ -923,10 +923,197 @@ app.get('/api/declarations', async (req, res) => {
   } catch (e) { error(res, e.message, 500); }
 });
 
+// --- PUBLIC OVERVIEW: lifecycle map + signed laws / impact feed ---
+const LIFECYCLE_CASE = `CASE
+  WHEN b.current_status = 'Закон підписано' THEN 'signed'
+  WHEN b.stage = 5 THEN 'rejected'
+  WHEN b.stage = 4 THEN 'other'
+  WHEN b.current_status ILIKE '%друге читання%' THEN 'second_reading'
+  WHEN b.stage = 3 OR b.current_status ILIKE '%вето%' OR b.current_status ILIKE '%на підпис%' THEN 'president'
+  WHEN b.stage = 1 THEN 'registered'
+  ELSE 'committee'
+END`;
+
+// Lightweight, human-readable topic tags derived from citizen_impact.who + headline.
+// This is a deterministic grouping for filters, not an AI judgment about the law.
+const LAW_TAGS = [
+  { key: 'business', label: 'ФОП і бізнес', re: /фоп|підприємц|бізнес|підприємств|юридичн|компан|роботодав|орендар/ },
+  { key: 'workers', label: 'Наймані працівники', re: /працівник|найман|трудов|заробітн|службов/ },
+  { key: 'pensions', label: 'Пенсіонери', re: /пенсіонер|пенсійн|пенсії|пенсію/ },
+  { key: 'military', label: 'Військові та ветерани', re: /військов|ветеран|мобіліз|резервіст|захисник|бойових дій/ },
+  { key: 'families', label: 'Діти та батьки', re: /діти|дитин|батьк|матер|новонароджен|сім|опікун|усиновл/ },
+  { key: 'disabled', label: 'Люди з інвалідністю', re: /інвалідн|особи з інвалід/ },
+  { key: 'idp', label: 'ВПО', re: /впо|внутрішньо переміщен|переселен/ },
+  { key: 'education', label: 'Освіта', re: /освіт|учні|студент|вчител|викладач|школ/ },
+  { key: 'health', label: 'Медицина', re: /медич|лікар|пацієнт|охорон.*здоров|лікуван/ },
+  { key: 'agrarian', label: 'Аграрії', re: /аграр|фермер|сільськ|сільгосп|земель/ },
+  { key: 'taxpayers', label: 'Платники податків', re: /платник.*податк|податк|оподаткуван/ },
+  { key: 'consumers', label: 'Споживачі', re: /споживач|комунальн|послуг/ },
+  { key: 'authorities', label: 'Органи влади', re: /орган.*влади|державн.*службов|самоврядуван|кабінет.*міністр|чиновник/ },
+  { key: 'citizens', label: 'Усі громадяни', re: /всі громадяни|усі громадяни|громадяни україни|громадян україни|всіх громадян|усіх громадян/ },
+];
+
+function lawTags(ci) {
+  if (!ci || !ci.affects_citizens || !Array.isArray(ci.changes) || !ci.changes.length) return [];
+  const text = [ci.headline || '', ...ci.changes.map(c => (c && c.who) || '')].join(' ').toLowerCase();
+  const out = [];
+  for (const t of LAW_TAGS) {
+    if (t.key === 'citizens') continue;
+    if (t.re.test(text)) out.push({ key: t.key, label: t.label });
+    if (out.length >= 4) return out;
+  }
+  const general = LAW_TAGS.find(t => t.key === 'citizens');
+  if (general && general.re.test(text) && out.length < 4) out.push({ key: general.key, label: general.label });
+  return out;
+}
+
+let _signedLawsCache = null;
+async function getSignedLaws() {
+  if (_signedLawsCache && Date.now() - _signedLawsCache.ts < 120000) return _signedLawsCache.rows;
+  const rows = await q(`
+    SELECT b.id, b.bill_number, b.title, b.current_status, b.registration_date, b.committee,
+           b.stage, b.act_number, b.act_date, b.url, b.is_euro, b.is_urgent,
+           b.status_changed_at, b.updated_at,
+           NULLIF(ra.json_data, '')::jsonb -> 'citizen_impact' AS citizen_impact
+    FROM bills b
+    LEFT JOIN risk_assessments ra ON ra.bill_id = b.id
+    WHERE b.current_status = 'Закон підписано'
+    ORDER BY COALESCE(
+      NULLIF(b.act_date, '')::date,
+      NULLIF(substring(b.status_changed_at, 1, 10), '')::date,
+      NULLIF(substring(b.updated_at, 1, 10), '')::date
+    ) DESC NULLS LAST, b.id DESC
+  `);
+  const mapped = rows.map(r => {
+    const ci = r.citizen_impact && typeof r.citizen_impact === 'object' ? r.citizen_impact : null;
+    return { ...r, citizen_impact: ci, tags: lawTags(ci) };
+  });
+  _signedLawsCache = { ts: Date.now(), rows: mapped };
+  return mapped;
+}
+
+function hasImpact(l) {
+  return !!(l.citizen_impact && l.citizen_impact.affects_citizens &&
+    Array.isArray(l.citizen_impact.changes) && l.citizen_impact.changes.length > 0);
+}
+
+app.get('/api/lifecycle', async (req, res) => {
+  try {
+    const rows = await q(`SELECT (${LIFECYCLE_CASE}) AS key, COUNT(*)::int AS count FROM bills b GROUP BY 1`);
+    const counts = { registered: 0, committee: 0, second_reading: 0, president: 0, signed: 0, rejected: 0, other: 0 };
+    for (const r of rows) counts[r.key] = Number(r.count) || 0;
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    json(res, { counts, total, updated_at: new Date().toISOString() }, 200, 60);
+  } catch (e) { error(res, e.message, 500); }
+});
+
+app.get('/api/laws', async (req, res) => {
+  try {
+    const mode = (req.query.mode || 'impact').toString();
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 12, 1), 50);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+    const search = (req.query.q || '').toString().trim();
+    const tag = (req.query.tag || '').toString().trim();
+
+    if (mode === 'stage') {
+      const stageKey = (req.query.stage || '').toString();
+      const allowed = ['registered', 'committee', 'second_reading', 'president', 'signed', 'rejected', 'other'];
+      if (!allowed.includes(stageKey)) return error(res, 'Unknown stage', 400);
+      const where = [`(${LIFECYCLE_CASE}) = $1`];
+      const params = [stageKey];
+      let idx = 2;
+      if (search) {
+        where.push(`(b.bill_number ILIKE $${idx} OR b.title ILIKE $${idx} OR b.act_number ILIKE $${idx})`);
+        params.push(`%${search}%`);
+        idx++;
+      }
+      const whereSQL = where.join(' AND ');
+      const [rows, cnt] = await Promise.all([
+        q(`SELECT b.id, b.bill_number, b.title, b.current_status, b.registration_date,
+                  b.committee, b.stage, b.act_number, b.act_date, b.is_euro, b.is_urgent,
+                  b.status_changed_at, b.updated_at
+           FROM bills b
+           WHERE ${whereSQL}
+           ORDER BY COALESCE(
+             NULLIF(substring(b.status_changed_at, 1, 10), '')::date,
+             NULLIF(b.registration_date, '')::date
+           ) DESC NULLS LAST, b.id DESC
+           LIMIT $${idx} OFFSET $${idx + 1}`, [...params, limit, offset]),
+        q(`SELECT COUNT(*)::int AS total FROM bills b WHERE ${whereSQL}`, params),
+      ]);
+      return json(res, { laws: rows, total: cnt[0]?.total || 0, limit, offset }, 200, 30);
+    }
+
+    const allSigned = await getSignedLaws();
+    let filtered = mode === 'signed' ? allSigned.slice() : allSigned.filter(hasImpact);
+    if (tag) filtered = filtered.filter(l => (l.tags || []).some(t => t.key === tag));
+    if (search) {
+      const needle = search.toLowerCase();
+      filtered = filtered.filter(l => {
+        const ci = l.citizen_impact || {};
+        const changesText = Array.isArray(ci.changes)
+          ? ci.changes.map(c => [c && c.who, c && c.before, c && c.after].join(' ')).join(' ')
+          : '';
+        return [l.bill_number, l.act_number, l.title, ci.headline, changesText]
+          .some(v => String(v || '').toLowerCase().includes(needle));
+      });
+    }
+    const total = filtered.length;
+    const page = filtered.slice(offset, offset + limit);
+    const tagCounts = LAW_TAGS.map(t => ({
+      key: t.key,
+      label: t.label,
+      count: allSigned.filter(l => hasImpact(l) && (l.tags || []).some(x => x.key === t.key)).length,
+    })).filter(t => t.count > 0);
+    json(res, { laws: page, total, limit, offset, tagCounts }, 200, 60);
+  } catch (e) { error(res, e.message, 500); }
+});
+
+app.get('/api/laws/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return error(res, 'Invalid bill id', 400);
+    const rows = await q(`
+      SELECT b.id, b.bill_number, b.title, b.current_status, b.registration_date,
+             b.committee, b.stage, b.act_number, b.act_date, b.url,
+             b.is_euro, b.is_urgent, b.is_procedural, b.status_changed_at, b.updated_at,
+             NULLIF(ra.json_data, '')::jsonb -> 'citizen_impact' AS citizen_impact
+      FROM bills b
+      LEFT JOIN risk_assessments ra ON ra.bill_id = b.id
+      WHERE b.id = $1 LIMIT 1
+    `, [id]);
+    if (!rows.length) return error(res, 'Bill not found', 404);
+    const bill = rows[0];
+    const ci = bill.citizen_impact && typeof bill.citizen_impact === 'object' ? bill.citizen_impact : null;
+    const [sponsors, passings, votes, documents] = await Promise.all([
+      q(`SELECT mp_name, sponsor_order FROM bill_sponsors WHERE bill_id = $1 ORDER BY sponsor_order NULLS LAST LIMIT 20`, [id]),
+      q(`SELECT pass_date, title, status FROM bill_passings WHERE bill_id = $1 ORDER BY pass_date ASC`, [id]),
+      q(`SELECT vote_id, vote_date, title, yes_count, no_count, abstain_count,
+                not_present_count, absent_count, weight
+         FROM votes WHERE bill_id = $1 ORDER BY vote_date ASC`, [id]),
+      q(`SELECT doc_type, COUNT(*)::int AS count FROM bill_documents WHERE bill_id = $1
+         GROUP BY doc_type ORDER BY count DESC, doc_type ASC LIMIT 12`, [id]),
+    ]);
+    json(res, {
+      bill: { ...bill, citizen_impact: ci },
+      citizen_impact: ci,
+      tags: lawTags(ci),
+      sponsors,
+      passings,
+      votes,
+      documents,
+    }, 200, 60);
+  } catch (e) { error(res, e.message, 500); }
+});
+
 // --- Query endpoints REMOVED (security: no raw SQL exposure) ---
 // --- /api/eu-alignment/bills REMOVED 2026-08-21: bill_eu_classification table dropped (feature never populated) ---
 
 app.use((req, res) => error(res, 'Not found', 404));
 
 const PORT = process.env.PORT || 8788;
-app.listen(PORT, () => console.log(`API server on port ${PORT}`));
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`API server on port ${PORT}`));
+}
+
+module.exports = { lawTags, hasImpact, LIFECYCLE_CASE, LAW_TAGS };

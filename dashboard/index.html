@@ -312,12 +312,135 @@ tr.former-deputy:hover td { opacity: 0.75; }
 .deputy-row .dep-vote.v-ab { background: rgba(243,156,18,0.15); color: var(--orange); }
 .deputy-row .dep-vote.v-np { background: rgba(90,106,133,0.15); color: var(--muted); }
 
+/* Home dashboard */
+.home-hero { padding: 12px 4px 22px; max-width: 820px; }
+.home-kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); margin-bottom: 8px; }
+.home-hero h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 10px; }
+.home-lead { font-size: 15px; line-height: 1.6; color: var(--text2); }
+.home-block { margin-bottom: 28px; }
+.home-block-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 12px; }
+.home-block-head h2 { font-size: 20px; line-height: 1.25; margin-bottom: 4px; }
+.home-block-sub { font-size: 13px; line-height: 1.5; color: var(--text2); max-width: 760px; }
+
+/* Lifecycle map */
+.lc-flow { display: flex; align-items: stretch; gap: 8px; }
+.lc-flow .lc-skeleton { padding: 22px; color: var(--text2); font-size: 13px; }
+.lc-stage { flex: 1 1 0; min-width: 0; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 14px 12px; cursor: pointer; color: var(--text); font-family: inherit; display: flex; flex-direction: column; gap: 6px; position: relative; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.lc-stage:hover { border-color: var(--blue); box-shadow: 0 4px 16px rgba(37,99,235,.12); transform: translateY(-2px); }
+.lc-stage:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.lc-stage.active { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
+.lc-step { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text2); padding-right: 24px; line-height: 1.35; }
+.lc-icon { position: absolute; top: 11px; right: 12px; font-size: 18px; line-height: 1; }
+.lc-count { font-size: 27px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; margin-top: 4px; }
+.lc-desc { font-size: 12px; line-height: 1.4; color: var(--text2); flex: 1; }
+.lc-hint { font-size: 11.5px; color: var(--blue); font-weight: 600; margin-top: 4px; }
+.lc-arrow { align-self: center; color: var(--muted); font-size: 18px; flex: 0 0 auto; }
+.lc-branch { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.lc-branch-label { font-size: 12.5px; color: var(--text2); }
+.lc-stage.lc-rejected { flex: 0 1 300px; border-style: dashed; }
+.lc-stage.lc-rejected .lc-count { color: var(--text2); }
+.lc-stage.lc-rejected.active, .lc-stage.lc-rejected:hover { border-color: var(--red); box-shadow: 0 4px 16px rgba(220,38,38,.10); }
+.lc-stage.lc-rejected .lc-hint { color: var(--red); }
+.lc-panel { scroll-margin-top: 70px; }
+.lc-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.lc-panel-sub { font-size: 12.5px; color: var(--text2); margin-top: 3px; }
+.lc-panel-tools { display: flex; gap: 8px; align-items: center; flex: 1; justify-content: flex-end; min-width: 220px; }
+.lc-panel-tools input { flex: 1; min-width: 140px; max-width: 280px; background: var(--bg2); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+
+/* Stage drill-down rows */
+.law-list { display: flex; flex-direction: column; }
+.law-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 11px 4px; cursor: pointer; color: var(--text); font-family: inherit; }
+.law-row:last-child { border-bottom: none; }
+.law-row:hover { background: var(--hover); border-radius: 8px; }
+.law-row:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 8px; }
+.law-row-num { flex: 0 0 76px; font-size: 13px; font-weight: 700; color: var(--blue); padding-top: 1px; }
+.law-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.law-row-title { font-size: 13.5px; line-height: 1.4; }
+.law-row-meta { font-size: 11.5px; color: var(--text2); }
+.law-row-arrow { color: var(--muted); font-size: 14px; padding-top: 2px; }
+
+/* Signed laws feed */
+.feed-toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+.feed-tabs { display: inline-flex; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+.feed-tab { background: none; border: none; color: var(--text2); padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.feed-tab:hover { color: var(--text); }
+.feed-tab.active { background: var(--card); color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.feed-search { flex: 1; min-width: 220px; max-width: 360px; background: var(--bg2); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+.feed-count { font-size: 12.5px; color: var(--text2); white-space: nowrap; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--card); color: var(--text2); padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; font-family: inherit; transition: all .15s; }
+.tag-chip:hover { border-color: var(--blue); color: var(--text); }
+.tag-chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.tag-chip .tag-chip-count { opacity: .65; font-size: 11px; }
+.law-feed-list { display: flex; flex-direction: column; gap: 12px; }
+.law-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+.law-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
+.law-card-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text2); }
+.law-card-num { font-weight: 700; color: var(--blue); }
+.law-card-act { color: var(--green); font-weight: 600; text-decoration: none; }
+.law-card-act:hover { text-decoration: underline; }
+.law-card-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.law-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(37,99,235,.10); color: var(--blue); }
+.law-card-title { font-size: 15.5px; line-height: 1.4; margin-bottom: 7px; }
+.law-card-headline { font-size: 13.5px; line-height: 1.55; color: var(--text); margin-bottom: 10px; }
+.law-change { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.law-change-who { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.law-change-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.law-before, .law-after { font-size: 12.5px; line-height: 1.45; color: var(--text2); }
+.law-before span, .law-after span { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.law-before span { color: var(--text2); }
+.law-after span { color: var(--green); }
+.law-card-more[hidden] { display: none; }
+.law-card-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.law-link-btn { background: none; border: none; padding: 0; color: var(--blue); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.law-link-btn:hover { text-decoration: underline; }
+.law-more-wrap { text-align: center; margin-top: 14px; }
+.law-more-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 9px 20px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.law-more-btn:hover { border-color: var(--blue); color: var(--blue); }
+.law-more-btn:disabled { opacity: .5; cursor: wait; }
+.law-empty { padding: 24px; text-align: center; color: var(--text2); font-size: 14px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; }
+.home-analytics-link { margin-top: 18px; text-align: center; }
+.analytics-head { margin: 6px 0 18px; }
+.analytics-head h2 { font-size: 22px; margin-bottom: 6px; }
+.analytics-head p { font-size: 13.5px; color: var(--text2); max-width: 780px; line-height: 1.5; }
+
+/* Law detail modal */
+.law-modal-content { max-width: 760px; max-height: 85vh; }
+.law-modal-head { margin-bottom: 12px; padding-right: 28px; }
+.law-modal-head h2 { font-size: 19px; line-height: 1.35; margin: 6px 0; }
+.law-modal-meta { font-size: 12.5px; color: var(--text2); line-height: 1.6; }
+.law-modal-section { margin-top: 16px; }
+.law-modal-section h3 { font-size: 13.5px; margin-bottom: 8px; }
+.law-timeline { max-height: 230px; overflow-y: auto; border-left: 2px solid var(--border); padding-left: 12px; margin-left: 4px; }
+.law-timeline-item { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.45; padding: 4px 0; }
+.law-timeline-date { color: var(--text2); white-space: nowrap; min-width: 76px; }
+.law-vote { padding: 8px 10px; background: var(--bg); border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; line-height: 1.45; }
+.law-vote-counts { color: var(--text2); font-size: 12px; margin-top: 3px; }
+
+@media (max-width: 900px) {
+  .lc-flow { flex-direction: column; }
+  .lc-arrow { transform: rotate(90deg); margin: -2px 0; }
+  .lc-branch { align-items: stretch; }
+  .lc-stage.lc-rejected { flex: 1 1 100%; }
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .diff-container { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .header { padding: 0 12px; }
+  .header { padding: 0 12px; overflow-x: auto; }
+  nav { flex-shrink: 0; }
+  .logo { margin-right: 16px; }
   .container { padding: 12px; }
+  .home-block-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .feed-toolbar { align-items: stretch; }
+  .feed-tabs { width: 100%; }
+  .feed-tab { flex: 1; }
+  .feed-search { max-width: none; width: 100%; }
+  .law-change-grid { grid-template-columns: 1fr; }
+  .law-row-num { flex-basis: 60px; }
+  .lc-panel-tools { min-width: 0; width: 100%; }
+  .lc-panel-tools input { max-width: none; }
 }
 </style>
 </head>
@@ -334,15 +457,82 @@ tr.former-deputy:hover td { opacity: 0.75; }
     <button data-section="info-attacks">🛡 Інфоатаки</button>
     <button data-section="voting-clubs">🤝 Клуби</button>
     <button data-section="bot">🤖 Бот</button>
+    <button data-section="analytics">Розширений аналіз</button>
   </nav>
-  <div class="header-stats" id="header-stats"></div>
   <div class="theme-toggle" id="theme-toggle" title="Переключити тему"></div>
 </div>
 
 <div class="container">
 
-  <!-- DASHBOARD = OVERVIEW HUB -->
+  <!-- DASHBOARD = HOME: lifecycle map + signed laws feed -->
   <div id="sec-dashboard" class="section active">
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-kicker">Верховна Рада IX скликання — простою мовою</div>
+      <h1 id="home-title">Як народжуються закони</h1>
+      <p class="home-lead">Що зараз відбувається із законопроєктами та що змінять уже підписані закони. Натисніть на етап, щоб побачити список, або відкрийте закон, щоб дізнатися, що було і що стане.</p>
+    </section>
+
+    <section class="home-block" aria-labelledby="lc-title">
+      <div class="home-block-head">
+        <div>
+          <h2 id="lc-title">Життєвий цикл законопроєкту</h2>
+          <p class="home-block-sub">Шлях від подання до підпису — і що буває, якщо законопроєкт не ухвалюють. Показано законопроєкти, без постанов та інших актів.</p>
+        </div>
+      </div>
+      <div class="lc-flow" id="lc-flow">
+        <div class="lc-skeleton">Завантаження карти етапів…</div>
+      </div>
+      <div class="lc-branch" id="lc-branch"></div>
+    </section>
+
+    <section class="card lc-panel" id="lc-panel" style="display:none" aria-live="polite">
+      <div class="lc-panel-head">
+        <div style="min-width:0">
+          <div class="card-title" id="lc-panel-title"></div>
+          <div class="lc-panel-sub" id="lc-panel-sub"></div>
+        </div>
+        <div class="lc-panel-tools">
+          <input type="text" id="lc-search" placeholder="Пошук у цьому етапі…" aria-label="Пошук у вибраному етапі">
+          <button type="button" class="back-btn" id="lc-close" aria-label="Закрити список етапу">✕</button>
+        </div>
+      </div>
+      <div id="lc-list" class="law-list"></div>
+      <div class="law-more-wrap"><button type="button" class="law-more-btn" id="lc-more" style="display:none">Показати ще</button></div>
+    </section>
+
+    <section class="home-block" id="law-feed" aria-labelledby="feed-title">
+      <div class="home-block-head">
+        <div>
+          <h2 id="feed-title">Останні підписані закони</h2>
+          <p class="home-block-sub">Коротко за текстом закону: що було і що стане. Підписання не означає, що закон уже діє — дата набрання чинності може бути пізнішою.</p>
+        </div>
+        <div class="feed-count" id="law-feed-count"></div>
+      </div>
+      <div class="feed-toolbar">
+        <div class="feed-tabs" role="tablist" aria-label="Фільтр законів">
+          <button type="button" class="feed-tab active" data-feed-mode="impact" role="tab" aria-selected="true">Що зміниться для людини</button>
+          <button type="button" class="feed-tab" data-feed-mode="signed" role="tab" aria-selected="false">Усі підписані закони</button>
+        </div>
+        <input type="search" id="law-feed-search" class="feed-search" placeholder="Пошук за назвою, номером чи темою…" aria-label="Пошук законів">
+      </div>
+      <div class="tag-chips" id="law-tag-chips" role="group" aria-label="Кого стосується закон"></div>
+      <div class="law-feed-list" id="law-feed-list">
+        <div class="loading"><div class="spinner"></div> Завантаження законів…</div>
+      </div>
+      <div class="law-more-wrap"><button type="button" class="law-more-btn" id="law-feed-more" style="display:none">Показати ще</button></div>
+      <div class="home-analytics-link">
+        <button type="button" class="law-link-btn" data-jump-section="analytics">📊 Розширений аналіз: ризики, рейтинги депутатів, інші розділи →</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ADVANCED ANALYTICS (old overview widgets moved out of the main screen) -->
+  <div id="sec-analytics" class="section">
+    <button class="back-btn" data-section="dashboard">← Назад до головної</button>
+    <div class="analytics-head">
+      <h2>Розширений аналіз</h2>
+      <p>Ризики, рейтинги, інфоатаки та інші деталі для тих, кому потрібно заглибитися. Натисніть на картку, щоб відкрити розділ.</p>
+    </div>
     <div class="hub-grid" id="hub-grid">
       <div class="hub-card" data-hub-target="bills" role="button" tabindex="0" aria-label="Закони та загрози — відкрити повний розділ">
         <div class="hub-head">⚠️ <span>Закони та загрози</span></div>
@@ -379,6 +569,14 @@ tr.former-deputy:hover td { opacity: 0.75; }
         <div class="hub-body" id="hub-schedule"><span class="hub-muted">Завантаження…</span></div>
         <div class="hub-foot">Дивитись графік →</div>
       </div>
+    </div>
+  </div>
+
+  <!-- LAW DETAIL MODAL -->
+  <div id="law-modal" class="modal-overlay" style="display:none" role="dialog" aria-modal="true" aria-label="Деталі закону">
+    <div class="modal-content law-modal-content">
+      <button type="button" class="modal-close" data-law-close aria-label="Закрити">✕</button>
+      <div id="law-modal-body"></div>
     </div>
   </div>
 
@@ -1042,7 +1240,7 @@ function showSection(name) {
   }
   // Show section-level spinner while loading
   const sectionEl = document.getElementById('sec-' + name);
-  if (sectionEl && (name === 'dashboard' || name === 'bills' || name === 'deputies')) {
+  if (sectionEl && (name === 'dashboard' || name === 'analytics' || name === 'bills' || name === 'deputies')) {
     const cards = sectionEl.querySelectorAll('.card');
     if (cards.length && !sectionEl.querySelector('.section-loading')) {
       const loader = document.createElement('div');
@@ -1052,6 +1250,7 @@ function showSection(name) {
     }
   }
   if (name === 'dashboard') loadDashboard();
+  if (name === 'analytics') loadAnalytics();
   if (name === 'bills') loadBills();
   if (name === 'deputies') loadDeputies();
   if (name === 'schedule') loadSchedule();
@@ -1167,7 +1366,390 @@ function factionColor(faction) {
   return colors[faction] || '#6c7a89';
 }
 
-// === DASHBOARD = OVERVIEW HUB ===
+// === HOME: lifecycle map + signed laws impact feed ===
+const LC_STAGES = {
+  registered: { title: 'Зареєстровано', desc: 'Законопроєкт подано до Верховної Ради', step: '1', icon: '📝' },
+  committee: { title: 'Опрацювання в комітеті', desc: 'Вивчають у профільному комітеті', step: '2', icon: '🏛' },
+  second_reading: { title: 'Друге читання', desc: 'Готують до голосування в залі', step: '3', icon: '📋' },
+  president: { title: 'На підпис Президенту', desc: 'Схвалено Радою, чекає підпису', step: '4', icon: '✍️' },
+  signed: { title: 'Закон підписано', desc: 'Набув статусу закону', step: '5', icon: '✅' },
+};
+const LC_STAGE_ORDER = ['registered', 'committee', 'second_reading', 'president', 'signed'];
+let _lifecycleCounts = null;
+let _stageState = null;
+let _stageReq = 0;
+let _feedReq = 0;
+const _lawState = { mode: 'impact', tag: '', q: '', offset: 0, limit: 9, total: 0, loading: false, tagCounts: [] };
+
+function fmtCount(n) { return Number(n || 0).toLocaleString('uk-UA'); }
+
+function actUrl(act) {
+  const latin = String(act || '').replace(/[\u0406\u0456]/g, 'I').replace(/[\u0425\u0445]/g, 'X');
+  return 'https://zakon.rada.gov.ua/laws/show/' + encodeURIComponent(latin);
+}
+
+async function loadDashboard() {
+  document.querySelector('#sec-dashboard .section-loading')?.remove();
+  loadLifecycle();
+  loadLawFeed(false);
+}
+
+async function loadLifecycle(force) {
+  const flow = document.getElementById('lc-flow');
+  if (!flow) return;
+  if (!force && _lifecycleCounts) { renderLifecycle(_lifecycleCounts); return; }
+  try {
+    const data = await api('/api/lifecycle');
+    _lifecycleCounts = data.counts || {};
+    renderLifecycle(_lifecycleCounts);
+  } catch (e) {
+    flow.innerHTML = '<div class="lc-skeleton" style="color:var(--red)">Не вдалося завантажити карту етапів</div>';
+  }
+}
+
+function renderLifecycle(counts) {
+  const flow = document.getElementById('lc-flow');
+  if (!flow) return;
+  flow.innerHTML = LC_STAGE_ORDER.map((key, i) => {
+    const s = LC_STAGES[key];
+    const n = counts[key] || 0;
+    const arrow = i < LC_STAGE_ORDER.length - 1 ? '<div class="lc-arrow" aria-hidden="true">→</div>' : '';
+    const hint = key === 'signed' ? 'Дивитись підписані закони ↓' : 'Показати список →';
+    return `<button class="lc-stage" type="button" data-lc-stage="${key}" aria-label="${s.title}: ${fmtCount(n)}">
+      <span class="lc-step">${s.step} · ${s.title}</span>
+      <span class="lc-icon" aria-hidden="true">${s.icon}</span>
+      <span class="lc-count">${fmtCount(n)}</span>
+      <span class="lc-desc">${s.desc}</span>
+      <span class="lc-hint">${hint}</span>
+    </button>${arrow}`;
+  }).join('');
+  const branch = document.getElementById('lc-branch');
+  if (branch) branch.innerHTML = `<span class="lc-branch-label">Або законопроєкт зупиняють:</span>
+    <button class="lc-stage lc-rejected" type="button" data-lc-stage="rejected" aria-label="Відхилено або знято: ${fmtCount(counts.rejected)}">
+      <span class="lc-step">Відхилено / знято</span>
+      <span class="lc-count">${fmtCount(counts.rejected)}</span>
+      <span class="lc-desc">Не ухвалено: відхилено, знято з розгляду чи відкладено</span>
+      <span class="lc-hint">Показати список →</span>
+    </button>`;
+}
+
+function billRowHtml(b) {
+  const date = b.act_date || b.status_changed_at || b.registration_date || b.updated_at;
+  const act = b.act_number ? `<span> · №${escHtml(b.act_number)}</span>` : '';
+  return `<button type="button" class="law-row" data-law-open="${b.id}">
+    <span class="law-row-num">№${escHtml(b.bill_number || '—')}</span>
+    <span class="law-row-main">
+      <span class="law-row-title">${escHtml(b.title || '')}</span>
+      <span class="law-row-meta">${escHtml(b.current_status || '')}${act}${date ? ' · ' + escHtml(formatDate(date)) : ''}</span>
+    </span>
+    <span class="law-row-arrow" aria-hidden="true">→</span>
+  </button>`;
+}
+
+async function openLifecycleStage(stage) {
+  const meta = stage === 'rejected' ? { title: 'Відхилено або знято' } : LC_STAGES[stage];
+  if (!meta) return;
+  document.querySelectorAll('.lc-stage').forEach(el => el.classList.toggle('active', el.dataset.lcStage === stage));
+  if (stage === 'signed') {
+    _lawState.tag = '';
+    _lawState.q = '';
+    const search = document.getElementById('law-feed-search');
+    if (search) search.value = '';
+    setFeedMode('signed');
+    document.getElementById('law-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  const panel = document.getElementById('lc-panel');
+  panel.style.display = 'block';
+  document.getElementById('lc-panel-title').textContent = meta.title;
+  document.getElementById('lc-panel-sub').textContent = 'Завантаження…';
+  const stageSearch = document.getElementById('lc-search');
+  stageSearch.value = '';
+  _stageState = { stage, offset: 0, limit: 20, q: '', total: 0 };
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  await loadStageBills(true);
+}
+
+async function loadStageBills(reset) {
+  if (!_stageState) return;
+  const state = _stageState;
+  const reqId = ++_stageReq;
+  if (reset) state.offset = 0;
+  const list = document.getElementById('lc-list');
+  const more = document.getElementById('lc-more');
+  more.style.display = 'none';
+  if (reset) list.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  const p = new URLSearchParams({ mode: 'stage', stage: state.stage, limit: state.limit, offset: state.offset });
+  if (state.q) p.set('q', state.q);
+  try {
+    const data = await api('/api/laws?' + p.toString());
+    if (reqId !== _stageReq) return;
+    state.total = data.total || 0;
+    const rows = data.laws || [];
+    const html = rows.map(billRowHtml).join('');
+    if (reset) list.innerHTML = html || '<div class="law-empty">Нічого не знайдено</div>';
+    else list.insertAdjacentHTML('beforeend', html);
+    state.offset += rows.length;
+    document.getElementById('lc-panel-sub').textContent =
+      `${fmtCount(state.total)} законопроєктів. Натисніть на рядок, щоб відкрити картку.`;
+    if (state.offset < state.total && rows.length) {
+      more.textContent = `Показати ще (${fmtCount(state.total - state.offset)})`;
+      more.style.display = 'inline-block';
+    }
+  } catch (e) {
+    if (reqId !== _stageReq) return;
+    list.innerHTML = '<div class="law-empty" style="color:var(--red)">Не вдалося завантажити список</div>';
+  }
+}
+
+function renderChange(c, i) {
+  return `<div class="law-change">
+    <div class="law-change-who">${escHtml(c.who || 'Кого це стосується')}</div>
+    <div class="law-change-grid">
+      <div class="law-before"><span>Було</span>${escHtml(c.before || '—')}</div>
+      <div class="law-after"><span>Стане</span>${escHtml(c.after || '—')}</div>
+    </div>
+  </div>`;
+}
+
+function lawCardHtml(l) {
+  const ci = l.citizen_impact || {};
+  const changes = Array.isArray(ci.changes) ? ci.changes : [];
+  const tags = Array.isArray(l.tags) ? l.tags : [];
+  const date = l.act_date || l.status_changed_at || l.updated_at;
+  const first = changes[0];
+  const rest = changes.slice(1);
+  return `<article class="law-card">
+    <div class="law-card-top">
+      <div class="law-card-meta">
+        <span class="law-card-num">№${escHtml(l.bill_number || '—')}</span>
+        ${l.act_number ? `<a class="law-card-act" href="${attr(actUrl(l.act_number))}" target="_blank" rel="noopener">${escHtml(l.act_number)} ↗</a>` : ''}
+        ${date ? `<span>${escHtml(formatDate(date))}</span>` : ''}
+      </div>
+      <div class="law-card-tags">${tags.map(t => `<span class="law-tag">${escHtml(t.label)}</span>`).join('')}</div>
+    </div>
+    <h3 class="law-card-title">${escHtml(l.title || '')}</h3>
+    ${ci.headline ? `<p class="law-card-headline">${escHtml(ci.headline)}</p>` : ''}
+    ${first ? renderChange(first, 1) : ''}
+    ${rest.length ? `<div class="law-card-more" data-law-extra="${l.id}" hidden>${rest.map((c, i) => renderChange(c, i + 2)).join('')}</div>` : ''}
+    <div class="law-card-actions">
+      ${rest.length ? `<button type="button" class="law-link-btn" data-law-toggle-extra="${l.id}" data-law-count="${rest.length}">Показати всі зміни (${changes.length})</button>` : ''}
+      <button type="button" class="law-link-btn" data-law-open="${l.id}">Деталі закону →</button>
+    </div>
+  </article>`;
+}
+
+function renderTagChips() {
+  const wrap = document.getElementById('law-tag-chips');
+  if (!wrap) return;
+  const tags = _lawState.tagCounts || [];
+  if (!tags.length) { wrap.innerHTML = ''; return; }
+  const all = `<button type="button" class="tag-chip${_lawState.tag ? '' : ' active'}" data-law-tag="">Усі теми</button>`;
+  wrap.innerHTML = all + tags.map(t => `<button type="button" class="tag-chip${_lawState.tag === t.key ? ' active' : ''}" data-law-tag="${attr(t.key)}">${escHtml(t.label)} <span class="tag-chip-count">${fmtCount(t.count)}</span></button>`).join('');
+}
+
+function setFeedMode(mode) {
+  _lawState.mode = mode === 'signed' ? 'signed' : 'impact';
+  document.querySelectorAll('.feed-tab').forEach(btn => {
+    const active = btn.dataset.feedMode === _lawState.mode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  loadLawFeed(false);
+}
+
+async function loadLawFeed(append) {
+  const state = _lawState;
+  if (append && state.loading) return;
+  const reqId = ++_feedReq;
+  if (!append) state.offset = 0;
+  state.loading = true;
+  const feed = document.getElementById('law-feed-list');
+  const more = document.getElementById('law-feed-more');
+  more.disabled = true;
+  if (!append) {
+    feed.innerHTML = '<div class="loading"><div class="spinner"></div> Завантаження законів…</div>';
+    more.style.display = 'none';
+  }
+  const p = new URLSearchParams({ mode: state.mode, limit: state.limit, offset: state.offset, q: state.q });
+  if (state.tag) p.set('tag', state.tag);
+  try {
+    const data = await api('/api/laws?' + p.toString());
+    if (reqId !== _feedReq) return;
+    state.total = data.total || 0;
+    const rows = data.laws || [];
+    const html = rows.map(lawCardHtml).join('');
+    if (append) feed.insertAdjacentHTML('beforeend', html);
+    else feed.innerHTML = html || '<div class="law-empty">За цим запитом нічого не знайдено. Спробуйте змінити тему або пошук.</div>';
+    state.offset += rows.length;
+    const countEl = document.getElementById('law-feed-count');
+    if (countEl) countEl.textContent = state.total ? `Знайдено: ${fmtCount(state.total)}` : '';
+    if (state.offset < state.total && rows.length) {
+      more.textContent = `Показати ще (${fmtCount(state.total - state.offset)})`;
+      more.style.display = 'inline-block';
+    } else {
+      more.style.display = 'none';
+    }
+    if (!append && Array.isArray(data.tagCounts)) {
+      state.tagCounts = data.tagCounts;
+      renderTagChips();
+    }
+  } catch (e) {
+    if (reqId !== _feedReq) return;
+    if (!append) feed.innerHTML = '<div class="law-empty" style="color:var(--red)">Не вдалося завантажити закони. Спробуйте пізніше.</div>';
+  } finally {
+    if (reqId === _feedReq) { state.loading = false; more.disabled = false; }
+  }
+}
+
+function toggleLawExtra(id, btn) {
+  const extra = document.querySelector(`[data-law-extra="${id}"]`);
+  if (!extra) return;
+  const hidden = extra.hasAttribute('hidden');
+  if (hidden) {
+    extra.removeAttribute('hidden');
+    btn.textContent = 'Згорнути зміни';
+  } else {
+    extra.setAttribute('hidden', '');
+    btn.textContent = `Показати всі зміни (${Number(btn.dataset.lawCount || 0) + 1})`;
+  }
+}
+
+async function openLawModal(id) {
+  const modal = document.getElementById('law-modal');
+  const body = document.getElementById('law-modal-body');
+  if (!modal || !body) return;
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  body.innerHTML = '<div class="loading"><div class="spinner"></div> Завантаження…</div>';
+  try {
+    const data = await api('/api/laws/' + id);
+    body.innerHTML = renderLawModal(data);
+    modal.querySelector('.modal-close')?.focus();
+  } catch (e) {
+    body.innerHTML = `<p style="color:var(--red)">Не вдалося завантажити картку: ${escHtml(e.message)}</p>`;
+  }
+}
+
+function closeLawModal() {
+  const modal = document.getElementById('law-modal');
+  if (!modal) return;
+  modal.style.display = 'none';
+  document.getElementById('law-modal-body').innerHTML = '';
+  document.body.style.overflow = '';
+}
+
+function renderLawModal(data) {
+  const b = data.bill || {};
+  const ci = data.citizen_impact || b.citizen_impact || {};
+  const changes = Array.isArray(ci.changes) ? ci.changes : [];
+  const tags = Array.isArray(data.tags) ? data.tags : [];
+  const passings = Array.isArray(data.passings) ? data.passings : [];
+  const sponsors = (Array.isArray(data.sponsors) ? data.sponsors : []).filter(s => s.mp_name && String(s.mp_name).trim());
+  const votes = Array.isArray(data.votes) ? data.votes : [];
+  const date = b.act_date || b.status_changed_at || b.registration_date || b.updated_at;
+
+  let html = `<div class="law-modal-head">
+    <div class="law-card-meta">
+      <span class="law-card-num">№${escHtml(b.bill_number || '—')}</span>
+      ${b.act_number ? `<a class="law-card-act" href="${attr(actUrl(b.act_number))}" target="_blank" rel="noopener">Закон №${escHtml(b.act_number)} ↗</a>` : ''}
+      ${date ? `<span>${escHtml(formatDate(date))}</span>` : ''}
+    </div>
+    <h2>${escHtml(b.title || '')}</h2>
+    <div class="law-modal-meta">
+      Статус: <strong>${escHtml(b.current_status || '—')}</strong>
+      ${b.committee ? ` · Комітет: ${escHtml(b.committee)}` : ''}
+      ${b.registration_date ? ` · Зареєстровано: ${escHtml(formatDate(b.registration_date))}` : ''}
+    </div>
+    ${tags.length ? `<div class="law-card-tags" style="margin-top:8px">${tags.map(t => `<span class="law-tag">${escHtml(t.label)}</span>`).join('')}</div>` : ''}
+  </div>`;
+
+  html += '<div class="law-modal-section"><h3>Що зміниться для громадянина</h3>';
+  if (changes.length) {
+    if (ci.headline) html += `<p class="law-card-headline">${escHtml(ci.headline)}</p>`;
+    html += changes.map((c, i) => renderChange(c, i + 1)).join('');
+    html += '<div style="font-size:11px;color:var(--text2)">Пояснення згенеровано ШІ за текстом закону. Для підписаних законів — «за текстом закону»: дата набрання чинності може бути пізнішою.</div>';
+  } else if (ci.affects_citizens === false) {
+    html += `<p style="font-size:13px;color:var(--text2)">${escHtml(ci.no_impact_reason || 'Прямого впливу на життя громадян не виявлено.')}</p>`;
+  } else {
+    html += '<p style="font-size:13px;color:var(--text2)">Аналіз впливу для цього законопроєкту ще не проведено.</p>';
+  }
+  html += '</div>';
+
+  if (passings.length) {
+    html += '<div class="law-modal-section"><h3>Як проходив законопроєкт</h3><div class="law-timeline">' +
+      passings.map(p => `<div class="law-timeline-item"><span class="law-timeline-date">${escHtml(formatDate(p.pass_date) || '')}</span><span>${escHtml(p.title || '')}</span></div>`).join('') +
+      '</div></div>';
+  }
+
+  if (votes.length) {
+    html += '<div class="law-modal-section"><h3>Голосування</h3>' + votes.map(v => `<div class="law-vote">
+      <div>${escHtml(v.title || 'Голосування')}</div>
+      <div class="law-vote-counts">${v.vote_date ? escHtml(String(v.vote_date).slice(0, 16)) + ' · ' : ''}За: ${Number(v.yes_count || 0)} · Проти: ${Number(v.no_count || 0)} · Утримались: ${Number(v.abstain_count || 0)}</div>
+    </div>`).join('') + '</div>';
+  }
+
+  if (sponsors.length) {
+    html += `<div class="law-modal-section"><h3>Ініціатори</h3><p style="font-size:13px;line-height:1.5">${sponsors.map(s => escHtml(s.mp_name)).join(', ')}</p></div>`;
+  }
+
+  html += `<div class="law-modal-section" style="display:flex;gap:14px;flex-wrap:wrap">
+    ${b.url ? `<a href="${attr(b.url)}" target="_blank" rel="noopener" style="color:var(--blue);font-size:13px;font-weight:600">Картка на сайті ВРУ ↗</a>` : ''}
+    ${b.act_number ? `<a href="${attr(actUrl(b.act_number))}" target="_blank" rel="noopener" style="color:var(--green);font-size:13px;font-weight:600">Текст закону на zakon.rada.gov.ua ↗</a>` : ''}
+  </div>`;
+
+  return html;
+}
+
+// New home interactions (kept separate from the legacy table handlers)
+document.addEventListener('click', e => {
+  const stageBtn = e.target.closest('.lc-stage[data-lc-stage]');
+  if (stageBtn) { openLifecycleStage(stageBtn.dataset.lcStage); return; }
+
+  const jump = e.target.closest('[data-jump-section]');
+  if (jump) { navigateToSection(jump.dataset.jumpSection); return; }
+
+  const closeStage = e.target.closest('#lc-close');
+  if (closeStage) {
+    document.getElementById('lc-panel').style.display = 'none';
+    document.querySelectorAll('.lc-stage').forEach(el => el.classList.remove('active'));
+    _stageState = null;
+    return;
+  }
+
+  const moreStage = e.target.closest('#lc-more');
+  if (moreStage) { loadStageBills(false); return; }
+
+  const tab = e.target.closest('.feed-tab[data-feed-mode]');
+  if (tab) { setFeedMode(tab.dataset.feedMode); return; }
+
+  const tagChip = e.target.closest('.tag-chip[data-law-tag]');
+  if (tagChip) {
+    _lawState.tag = tagChip.dataset.lawTag || '';
+    renderTagChips();
+    loadLawFeed(false);
+    return;
+  }
+
+  const moreFeed = e.target.closest('#law-feed-more');
+  if (moreFeed) { loadLawFeed(true); return; }
+
+  const toggleExtra = e.target.closest('[data-law-toggle-extra]');
+  if (toggleExtra) { toggleLawExtra(toggleExtra.dataset.lawToggleExtra, toggleExtra); return; }
+
+  const openLaw = e.target.closest('[data-law-open]');
+  if (openLaw) { openLawModal(openLaw.dataset.lawOpen); return; }
+
+  const closeModal = e.target.closest('[data-law-close]');
+  if (closeModal) { closeLawModal(); return; }
+  if (e.target.id === 'law-modal') { closeLawModal(); return; }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLawModal();
+});
+
+// === ADVANCED ANALYTICS (legacy overview hub) ===
 // Кеш відповідей API: не перезапитуємо при кожному переході (TTL 5 хв)
 let _hubCache = null;
 const HUB_TTL = 5 * 60 * 1000;
@@ -1209,20 +1791,6 @@ function setHub(id, html, cls) {
 }
 
 function renderHub(d) {
-  // Хедер (завжди видимий)
-  const headerEl = document.getElementById('header-stats');
-  if (headerEl && d.stats) {
-    const s = d.stats;
-    headerEl.innerHTML = `
-      <div class="header-stat"><div class="header-stat-value">${(s.totalBills||0).toLocaleString()}</div><div class="header-stat-label">Законів</div></div>
-      <div class="header-stat"><div class="header-stat-value" style="color:var(--red)">${s.highRiskBills||0}</div><div class="header-stat-label">🔴 Загрози</div></div>
-      <div class="header-stat"><div class="header-stat-value" style="color:var(--orange)">${s.mediumRiskBills||0}</div><div class="header-stat-label">🟠 Середній</div></div>
-      <div class="header-stat"><div class="header-stat-value" style="color:var(--green)">${s.activeMps||0}</div><div class="header-stat-label">Депутатів</div></div>
-      <div class="header-stat"><div class="header-stat-value">${(s.totalVotes||0).toLocaleString()}</div><div class="header-stat-label">Голосувань</div></div>
-      <div class="header-stat"><div class="header-stat-value" style="color:var(--blue)">${s.analyzedBills||0}</div><div class="header-stat-label">LLM</div></div>
-    `;
-  }
-
   // ⚠️ Закони та загрози
   const tb = (d.threatBills && d.threatBills.bills) || [];
   setHub('bills', tb.length ? tb.map(b => `
@@ -1310,8 +1878,8 @@ function renderHub(d) {
   }
 }
 
-async function loadDashboard() {
-  document.querySelector('#sec-dashboard .section-loading')?.remove();
+async function loadAnalytics() {
+  document.querySelector('#sec-analytics .section-loading')?.remove();
   try {
     renderHub(await fetchHubData());
   } catch(e) {
@@ -2653,6 +3221,19 @@ document.addEventListener('change', e => {
 
 // === INIT ===
 function init() {
+  // Home: search in feed and in selected lifecycle stage
+  const feedSearch = document.getElementById('law-feed-search');
+  if (feedSearch) feedSearch.addEventListener('input', debounce(() => {
+    _lawState.q = feedSearch.value.trim();
+    loadLawFeed(false);
+  }, 350));
+  const stageSearch = document.getElementById('lc-search');
+  if (stageSearch) stageSearch.addEventListener('input', debounce(() => {
+    if (!_stageState) return;
+    _stageState.q = stageSearch.value.trim();
+    loadStageBills(true);
+  }, 300));
+
   // Bind filter inputs
   document.getElementById('bill-search').addEventListener('input', debouncedLoadBills);
   document.getElementById('bill-stage').addEventListener('change', () => { billsOffset = 0; loadBills(); });
