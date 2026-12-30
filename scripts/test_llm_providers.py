@@ -56,18 +56,34 @@ class Provider:
         return h
 
 
+# .env → os.environ (скрипт запускають напряму, без src.config)
+_env_path = Path(__file__).resolve().parent.parent / ".env"
+if _env_path.exists():
+    for _line in _env_path.read_text().splitlines():
+        if "=" in _line and not _line.strip().startswith("#"):
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip())
+
+
 def load_providers() -> list[Provider]:
-    """Build provider list from .env and hardcoded configs."""
+    """Build provider list from .env: Gemini free tier (primary) + OpenRouter free (fallback)."""
     providers = []
 
-    # --- OpenRouter ---
+    # --- Google Gemini (direct API, free tier) ---
+    gkey = os.environ.get("GEMINI_API_KEY", "")
+    gmodels = [m.strip() for m in os.environ.get(
+        "GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemma-4-31b-it").split(",") if m.strip()]
+    if gkey:
+        providers.append(Provider(
+            name="gemini",
+            url="https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
+            api_key=gkey,
+            models=gmodels,
+            timeout=120,
+        ))
+
+    # --- OpenRouter (free fallback) ---
     or_key = os.environ.get("OPENROUTER_API_KEY", "")
-    if not or_key:
-        env_path = Path(__file__).resolve().parent.parent / ".env"
-        if env_path.exists():
-            for line in env_path.read_text().splitlines():
-                if line.startswith("OPENROUTER_API_KEY="):
-                    or_key = line.split("=", 1)[1].strip()
     if or_key:
         providers.append(Provider(
             name="openrouter",
@@ -77,43 +93,11 @@ def load_providers() -> list[Provider]:
                 "nvidia/nemotron-3-ultra-550b-a55b:free",
                 "nvidia/nemotron-3.5-super-vl:free",
                 "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-                "google/gemma-4-31b-it:free",
             ],
             extra_headers={
                 "HTTP-Referer": "https://github.com/radacleaner",
                 "X-Title": "Radacleaner",
             },
-        ))
-
-    # --- NVIDIA API ---
-    nv_key = os.environ.get("NVIDIA_API_KEY", "")
-    providers.append(Provider(
-        name="nvidia",
-        url="https://integrate.api.nvidia.com/v1/chat/completions",
-        api_key=nv_key,
-        models=[
-            "nvidia/nemotron-3-ultra-550b-a55b",
-            "nvidia/nemotron-3.5-lightning-30b-a3b",
-            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-        ],
-        rate_limit_delay=2.5,  # NVIDIA: 40 req/min max, use 30 safe margin
-    ))
-
-    # --- Google Gemini (direct API) ---
-    gkey = os.environ.get("GEMINI_API_KEY", "")
-    if not gkey:
-        env_path = Path(__file__).resolve().parent.parent / ".env"
-        if env_path.exists():
-            for line in env_path.read_text().splitlines():
-                if line.startswith("GEMINI_API_KEY="):
-                    gkey = line.split("=", 1)[1].strip()
-    if gkey:
-        providers.append(Provider(
-            name="gemini",
-            url="https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
-            api_key=gkey,
-            models=["gemini-2.5-flash", "gemini-2.5-flash-lite"],
-            timeout=60,
         ))
 
     return providers

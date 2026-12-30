@@ -743,8 +743,13 @@ def process_bill(info: dict, test_mode: bool = False, provider: str | None = Non
     from .pdf_utils import get_rada_token
     rada_token = get_rada_token()
 
-    # Кеш: якщо жоден PDF не змінився — skip all
+    # Кеш: якщо жоден PDF не змінився — skip all.
+    # Але якщо оцінки немає (LLM впав після збереження документа) — кеш недійсний,
+    # інакше закон назавжди лишається в «cache hit» без risk_assessments.
     stored_hash = get_stored_hash(bill_id)
+    has_assessment = bool(d1_query("SELECT 1 AS x FROM risk_assessments WHERE bill_id = ? LIMIT 1", [bill_id]))
+    if not has_assessment:
+        stored_hash = None
     pdf_hashes = []
     all_texts = []
 
@@ -821,7 +826,7 @@ def process_bill(info: dict, test_mode: bool = False, provider: str | None = Non
     if insufficient:
         llm_data["insufficient_text"] = True
 
-    llm_data["model_used"] = LLM_MODEL
+    llm_data["model_used"] = llm_data.get("model_used") or LLM_MODEL
 
     is_procedural = llm_data.get("is_procedural", False)
     # Тайбрейкер за заголовком: LLM сказав «непроцедурний», але заголовок —
@@ -874,7 +879,7 @@ def process_bill(info: dict, test_mode: bool = False, provider: str | None = Non
             if llm_data2 and _is_українською(llm_data2.get("summary", "") + llm_data2.get("law_summary", "")):
                 log.info("  Language retry SUCCESS — now in Ukrainian")
                 llm_data = llm_data2
-                llm_data["model_used"] = LLM_MODEL
+                llm_data["model_used"] = llm_data.get("model_used") or LLM_MODEL
                 is_procedural = llm_data.get("is_procedural", False)
                 risk_level = llm_data.get("risk_level")
                 has_risks = llm_data.get("has_risks", False)
@@ -891,7 +896,7 @@ def process_bill(info: dict, test_mode: bool = False, provider: str | None = Non
     _normalize_interest_sectors(llm_data)
 
     try:
-        save_risk(doc_db_id, llm_data, LLM_MODEL)
+        save_risk(doc_db_id, llm_data, llm_data.get("model_used") or LLM_MODEL)
         update_bill_procedural(bill_id, is_procedural)
     except Exception as e:
         log.error("  SAVE_FAIL: %s: %s", type(e).__name__, str(e)[:200])

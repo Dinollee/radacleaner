@@ -6,7 +6,7 @@
 - **Express (Node.js)** — API server (worker/api-server.js, port 8788)
 - **Cloudflare Pages** — dashboard (dashboard/)
 - **Cloudflare Tunnel** — exposes API as api.dino.pp.ua
-- **LLM** — `nvidia/nemotron-3-ultra-550b-a55b:free` via OpenRouter (primary), NVIDIA API `nemotron-3-ultra-550b-a55b` (secondary), Gemini `gemini-2.5-flash` (backup). All free tiers. See `scripts/test_llm_providers.py`.
+- **LLM** — Google AI Studio free tier: `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemma-4-31b-it` (короткі промпти) → OpenRouter free `nvidia/nemotron-3-ultra-550b-a55b:free` (резерв). All free tiers. See `scripts/test_llm_providers.py`.
 - **Telegram Bot** — `telegram_bot.py` (python-telegram-bot v22), systemd `telegram-bot.service`
 
 ## Directory layout
@@ -171,7 +171,7 @@ LEGISLATION = overall гармонізація (calc_harmonization.py: total_sig
 |----------|----------|
 | Workers | **3** (parallel threads) |
 | Context window | Sliding window: max 9 messages (~153K tokens) |
-| Rate limiting | OpenRouter: 10/min, NVIDIA: 15/min |
+| Rate limiting | Gemini: 15 RPM / 250K TPM / 500 RPD на модель (2 lite-моделі), OpenRouter: 10/min |
 | Language check | Ukrainian only (retry if English) |
 
 ### Фікси (2026-07-15)
@@ -231,29 +231,28 @@ LEGISLATION = overall гармонізація (calc_harmonization.py: total_sig
 - ⚠️ Календар активностей: «зміни» рахуються за ОФІЦІЙНОЮ датою події (`bill_passings.pass_date` — та сама, що в хронології картки закону), а НЕ за моментом виявлення синком (`change_log.created_at`) — інакше вечірні події з'їжджали на наступний день. «Нові» — за моментом появи в моніторингу (офіційної дати реєстрації немає в 100% покриття).
 - Dashboard deploy: `npx wrangler pages deploy dashboard --project-name radacleaner-dashboard`
 
-## Free LLM Providers (tested 2026-07-01)
+## Free LLM Providers (перехід на Gemini free tier — 2026-12-30)
 
-All providers offer free tiers. Provider testing: `./venv/bin/python scripts/test_llm_providers.py`
+Провайдер-тест: `./venv/bin/python scripts/test_llm_providers.py`. Усе безкоштовно.
 
-### OpenRouter (openrouter.ai)
-- Auth: `OPENROUTER_API_KEY` in .env
-- Primary model: `nvidia/nemotron-3-ultra-550b-a55b:free` (1M context, Ukrainian OK; live check 2026-12-30: 3s, valid JSON)
-- Others: `nvidia/nemotron-3.5-super-vl:free`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
-- DEAD: `nvidia/nemotron-3-super-120b-a12b` (OpenRouter free 404 + NVIDIA 410 EOL 2026-10-03), `openrouter/owl-alpha` (404 2026-06-30)
-- ⚠️ `:free` slugs rotate — re-probe before blaming keys/network
+### Google AI Studio (основний) — `GEMINI_MODELS` в .env
+Ланцюг: `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemma-4-31b-it` (лише короткі промпти) → OpenRouter (резерв).
+| Модель | RPM | TPM | RPD | Примітка |
+|---|---|---|---|---|
+| `gemini-3.5-flash-lite` | 15 | 250K | 500 | основна: 3.4с на 20K-токенному промпті, валідний UA JSON |
+| `gemini-3.1-flash-lite` | 15 | 250K | 500 | друга (коли перша вичерпала RPD) |
+| `gemma-4-31b-it` | 30 | **16K** | 14.4K | тільки промпти ≤12K ток.; часто 503 |
+| `gemini-3.8/3.6/3.5/3-flash`, `helium`, `4-hydrogen` | 5 | 250K | 20 | для батчів непридатні |
+| `gemini-3.1-pro`, `4-neon`, `4-carbon` | 0 | — | — | безкоштовно недоступні |
+- Квоти в `src/llm_client.py` (`_ModelQuota`: RPM + TPM-вікно + RPD-лічильник на модель, запас 10%; TPM оцінюється як симв/2.5 + відповідь, потім замінюється на `usageMetadata.totalTokenCount`). RPD-лічильник скидається за локальною північчю (Google — за PT, різниця до ~10 год → можливі 429 вранці, код їх ретраїть і переходить на наступну модель).
+- Оцінка навантаження: ~150–250 викликів/день у спокої (портрети ~386 за цикл, nazk ~40/день, citizen-impact 0–15, night-batch 1–5 законів × 2–4 виклики), пик ~600–700; 2 lite-моделі дають 900 RPD і 500K TPM.
 
-### NVIDIA API (integrate.api.nvidia.com)
-- Auth: `NVIDIA_API_KEY` in .env
-- Rate limit: 40 req/min max, **use 30 for safety**
-- Fallback model: `nvidia/nemotron-3-ultra-550b-a55b` (`NVIDIA_MODEL` in .env; 3s on 2026-12-30)
-- Catalog rotates: `curl https://integrate.api.nvidia.com/v1/models -H "Authorization: Bearer $NVIDIA_API_KEY"`
-
-### Google Gemini (direct API)
-- Auth: `GEMINI_API_KEY` in .env
-- Model: `gemini-2.5-flash` (`GEMINI_MODEL`; `gemma-4-31b-it` returns 503 under load)
-- Free tier: 1500 req/day, 15 req/min
-- **Rate limiter**: 12 req/min + 1400 req/day (safety margins in `src/llm_client.py`)
-- `gemini-2.5-flash-lite` — faster free fallback (1.3s on 2026-12-30)
+### OpenRouter (резерв) — `LLM_MODEL` в .env
+- `nvidia/nemotron-3-ultra-550b-a55b:free` (1M ctx, ~3с) — 1000 req/day free; лімітер 10/min.
+- Альтернативи: `nvidia/nemotron-3.5-super-vl:free`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`.
+- DEAD: `nvidia/nemotron-3-super-120b-a12b` (404/410 з 2026-10-03), `openrouter/owl-alpha` (404).
+- ⚠️ `:free` slugs rotate — re-probe before blaming keys/network.
+- NVIDIA API (integrate.api.nvidia.com) вилучено з ланцюга 2026-12-30 (модель EOL, дублювала OpenRouter).
 
 ## Systemd Services
 | Service | Timer | Purpose |
@@ -313,5 +312,6 @@ Current status (2026-10-09): **ІЕД v12 + аналітика впливу + ci
 - **citizen_impact push notifications**: при статусі "Закон підписано" → monitor.py надсилає окремий пуш для законів з `affects_citizens=true` (B variant), решта йде в групі статусів (A variant). Кнопка 📜 «Закони» в /sub — увімк/вимк (`bot_subscribers.laws_signed`, default TRUE). Рендер: `src/telegram_notifier.py` → `format_citizen_impact()` (блоки «Було/Стане», без обрізання, HTML-екранування) + `chunk_blocks()` (ділить на повідомлення ≤4000 по межах блоків). Використовують monitor.py (`_format_law_impact_messages`) і telegram_bot.py (картка /bill).
 - **`is_procedural` — гібридна класифікація (2026-10-09)**: LLM (зрідка хибить, відносячи substantive до процедурних) + детермінований тайбрейкер `PROCEDURAL_TITLE_RE` у rag_engine — **лише true-напрямок** (ПРОЦЕДУРНИЙ понад LLM для заголовків «порядок денний / депутатський запит / зміни до регламенту»). `\b` в regex обов'язковий — без нього «приведення порядку оподаткування» (ПК/МК) матчило як процедурне. Chunk-етап робить early-stop (`if is_procedural: return`) і має **ВЛАСНИЙ** промпт `CHUNK1_PROMPT` — бордерлайн-правки класифікації додавати в **ОБИДВА** промпти (prompts.py FINAL + rag_engine CHUNK1), інакше вони не доходять до ранніх стопів.
 - `w1.c1.rada.gov.ua` (pls/radan_gs09) — МЕРТВИЙ хост (NXDOMAIN з ~04.11.2026): голосування/календар тепер на `meeting.rada.gov.ua` (`work/vote/vot-{id}_skl9`, `work/main/daypYYYYMM`); старі `/pls/*` на itd редиректять на idsrv
+- **rag-кеш без оцінки недійсний**: `rag_documents.content_hash` (get_stored_hash) може існувати, навіть якщо LLM упав і `risk_assessments` не створено — `process_bill` ігнорує stored_hash, поки немає жодного risk_assessment (інакше закон назавжди «Cache hit» і ніколи не аналізується; так застрягло 626 законів).
 - One session = one logical step = one commit
 - Before finishing: self-reflection — did I add dependencies/tables/scripts/APIs not in ARCHITECTURE.md?
