@@ -77,7 +77,7 @@
 | **Бекенд** | Python 3 (syncs/аналіз) + Express/Node.js (API) |
 | **База** | PostgreSQL 18.4 |
 | **Фронтенд** | Vanilla HTML/CSS/JS (Cloudflare Pages) |
-| **LLM** | `nvidia/nemotron-3-super-120b-a12b:free` через OpenRouter (+ NVIDIA, Gemini fallback) |
+| **LLM** | `nvidia/nemotron-3-ultra-550b-a55b:free` через OpenRouter (+ NVIDIA, Gemini fallback) |
 | **Сповіщення** | Telegram Bot API |
 | **Тести** | pytest, 80 тестів (`venv/bin/python -m pytest tests/ -q`) |
 

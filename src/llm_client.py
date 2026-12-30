@@ -14,7 +14,7 @@ import threading
 
 import requests
 
-from .config import LLM_API_KEY, LLM_MODEL, GEMINI_API_KEY, GEMINI_MODEL, NVIDIA_API_KEY
+from .config import LLM_API_KEY, LLM_MODEL, GEMINI_API_KEY, GEMINI_MODEL, NVIDIA_API_KEY, NVIDIA_MODEL
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ PROVIDERS = {
     "nvidia": {
         "url": "https://integrate.api.nvidia.com/v1",
         "key": NVIDIA_API_KEY,
-        "model": "nvidia/nemotron-3-super-120b-a12b",
+        "model": NVIDIA_MODEL,
     },
     "gemini": {
         "url": "https://generativelanguage.googleapis.com/v1beta",

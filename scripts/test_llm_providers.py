@@ -74,11 +74,10 @@ def load_providers() -> list[Provider]:
             url="https://openrouter.ai/api/v1/chat/completions",
             api_key=or_key,
             models=[
-                "nvidia/nemotron-3-super-120b-a12b:free",
                 "nvidia/nemotron-3-ultra-550b-a55b:free",
-                "nvidia/nemotron-3-nano-30b-a3b:free",
+                "nvidia/nemotron-3.5-super-vl:free",
+                "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
                 "google/gemma-4-31b-it:free",
-                "openrouter/free",
             ],
             extra_headers={
                 "HTTP-Referer": "https://github.com/radacleaner",
@@ -87,20 +86,15 @@ def load_providers() -> list[Provider]:
         ))
 
     # --- NVIDIA API ---
-    nv_key = os.environ.get("NVIDIA_API_KEY", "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")
+    nv_key = os.environ.get("NVIDIA_API_KEY", "")
     providers.append(Provider(
         name="nvidia",
         url="https://integrate.api.nvidia.com/v1/chat/completions",
         api_key=nv_key,
         models=[
-            "nvidia/nemotron-3-super-120b-a12b",
-            "mistralai/mistral-large-3-675b-instruct-2512",
-            "mistralai/mistral-medium-3.5-128b",
-            "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-            "nvidia/nemotron-3-nano-30b-a3b",
-            "meta/llama-4-maverick-17b-128e-instruct",
-            "meta/llama-3.3-70b-instruct",
-            "deepseek-ai/deepseek-v4-flash",
+            "nvidia/nemotron-3-ultra-550b-a55b",
+            "nvidia/nemotron-3.5-lightning-30b-a3b",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         ],
         rate_limit_delay=2.5,  # NVIDIA: 40 req/min max, use 30 safe margin
     ))
@@ -118,7 +112,7 @@ def load_providers() -> list[Provider]:
             name="gemini",
             url="https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
             api_key=gkey,
-            models=["gemma-4-31b-it"],
+            models=["gemini-2.5-flash", "gemini-2.5-flash-lite"],
             timeout=60,
         ))
 

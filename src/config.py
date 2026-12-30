@@ -26,15 +26,16 @@ D1_QUERY_URL = f"{WORKER_URL}/api/query"
 
 # === LLM (OpenRouter) ===
 LLM_API_URL = "https://openrouter.ai/api/v1"
-LLM_MODEL = os.environ.get("LLM_MODEL", "nvidia/nemotron-3-super-120b-a12b:free")
+LLM_MODEL = os.environ.get("LLM_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
 
 # === LLM (NVIDIA Build API) ===
 NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY", "")
 NVIDIA_API_URL = "https://integrate.api.nvidia.com/v1"
+NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
 
 # === LLM (Google AI Studio / Gemini) ===
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemma-4-31b-it")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 
 
 def get_llm_key() -> str:

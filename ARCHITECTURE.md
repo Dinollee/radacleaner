@@ -6,7 +6,7 @@
 - **Express (Node.js)** — API server (worker/api-server.js, port 8788)
 - **Cloudflare Pages** — dashboard (dashboard/)
 - **Cloudflare Tunnel** — exposes API as api.dino.pp.ua
-- **LLM** — `nvidia/nemotron-3-super-120b-a12b:free` via OpenRouter (primary), NVIDIA API (secondary), Gemini gemma-4 (backup). See `scripts/test_llm_providers.py`.
+- **LLM** — `nvidia/nemotron-3-ultra-550b-a55b:free` via OpenRouter (primary), NVIDIA API `nemotron-3-ultra-550b-a55b` (secondary), Gemini `gemini-2.5-flash` (backup). All free tiers. See `scripts/test_llm_providers.py`.
 - **Telegram Bot** — `telegram_bot.py` (python-telegram-bot v22), systemd `telegram-bot.service`
 
 ## Directory layout
@@ -237,22 +237,23 @@ All providers offer free tiers. Provider testing: `./venv/bin/python scripts/tes
 
 ### OpenRouter (openrouter.ai)
 - Auth: `OPENROUTER_API_KEY` in .env
-- Primary model: `nvidia/nemotron-3-super-120b-a12b:free` (50s, excellent Ukrainian, 1M context)
-- Others: `nvidia/nemotron-3-ultra-550b-a55b:free`, `google/gemma-4-31b-it:free`, `openrouter/free`
-- Note: `openrouter/owl-alpha` is DEAD (404 since 2026-06-30)
+- Primary model: `nvidia/nemotron-3-ultra-550b-a55b:free` (1M context, Ukrainian OK; live check 2026-12-30: 3s, valid JSON)
+- Others: `nvidia/nemotron-3.5-super-vl:free`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`
+- DEAD: `nvidia/nemotron-3-super-120b-a12b` (OpenRouter free 404 + NVIDIA 410 EOL 2026-10-03), `openrouter/owl-alpha` (404 2026-06-30)
+- ⚠️ `:free` slugs rotate — re-probe before blaming keys/network
 
 ### NVIDIA API (integrate.api.nvidia.com)
 - Auth: `NVIDIA_API_KEY` in .env
 - Rate limit: 40 req/min max, **use 30 for safety**
-- Fallback model: `nvidia/nemotron-3-super-120b-a12b` (17s)
-- Also works: `mistralai/mistral-large-3-675b-instruct-2512` (6s), `mistral-medium-3.5-128b`, `llama-4-maverick`
+- Fallback model: `nvidia/nemotron-3-ultra-550b-a55b` (`NVIDIA_MODEL` in .env; 3s on 2026-12-30)
+- Catalog rotates: `curl https://integrate.api.nvidia.com/v1/models -H "Authorization: Bearer $NVIDIA_API_KEY"`
 
 ### Google Gemini (direct API)
 - Auth: `GEMINI_API_KEY` in .env
-- Model: `gemma-4-31b-it`
+- Model: `gemini-2.5-flash` (`GEMINI_MODEL`; `gemma-4-31b-it` returns 503 under load)
 - Free tier: 1500 req/day, 15 req/min
 - **Rate limiter**: 12 req/min + 1400 req/day (safety margins in `src/llm_client.py`)
-- Prefer OpenRouter route for same model: `google/gemma-4-31b-it:free`
+- `gemini-2.5-flash-lite` — faster free fallback (1.3s on 2026-12-30)
 
 ## Systemd Services
 | Service | Timer | Purpose |
