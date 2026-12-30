@@ -394,6 +394,11 @@ def check_cluster_updates():
         alert_text = format_alert(new_items)
         if send_telegram(alert_text):
             print(f"\n✅ Telegram alert sent ({len(new_items)} items)")
+            try:
+                from src.telegram_notifier import broadcast_to_subscribers
+                broadcast_to_subscribers(alert_text, "eu", exclude=TG_CHAT_ID)
+            except Exception as e:
+                print(f"EU broadcast error: {e}")
 
     print(f"\nTotal: {len(all_news)} cluster-related news items ({len(new_items)} new)")
     return all_news

@@ -12,8 +12,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.config import log
+from src.config import TELEGRAM_CHAT_ID
 from src.d1_client import d1_query
-from src.telegram_notifier import send_message
+from src.telegram_notifier import broadcast_to_subscribers, send_message
 
 MAX_CHANGES = 200
 NL = chr(10)
@@ -21,20 +22,8 @@ logger = logging.getLogger('daily_digest_llm')
 
 
 def broadcast_digest(text):
-    """Рассылка дайджеста подписчикам bot_subscribers (digest=true)."""
-    try:
-        rows = d1_query("SELECT chat_id FROM bot_subscribers WHERE digest = true")
-    except Exception as e:
-        logger.warning('Subscribers query failed: %s', e)
-        return 0
-    sent = 0
-    for r in rows or []:
-        cid = r.get('chat_id')
-        if cid and send_message(text, str(cid)):
-            sent += 1
-    if rows:
-        logger.info('Digest broadcast: %s/%s subscribers', sent, len(rows))
-    return sent
+    """Рассылка дайджеста подписчикам bot_subscribers (digest=true), кроме админ-чата."""
+    return broadcast_to_subscribers(text, "digest", exclude=TELEGRAM_CHAT_ID)
 
 
 def get_today_date():

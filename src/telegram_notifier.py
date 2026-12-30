@@ -6,6 +6,7 @@ import logging
 from telegram import Bot
 
 from .config import TELEGRAM_TOKEN, TELEGRAM_CHAT_ID
+from .d1_client import d1_query
 
 log = logging.getLogger(__name__)
 
@@ -99,3 +100,32 @@ def send_message(text: str, chat_id: str | None = None) -> bool:
     except Exception as e:
         log.error("Помилка відправки Telegram: %s: %s", type(e).__name__, str(e)[:200])
         return False
+
+
+# Флаги подписок bot_subscribers (имя колонки = имя рассылки)
+SUB_FLAGS = ("laws_signed", "digest", "weekly", "attacks", "eu", "status")
+
+
+def subscriber_chats(flag: str) -> list[str]:
+    """chat_id подписчиков с включённым флагом (flag — имя колонки из SUB_FLAGS)."""
+    if flag not in SUB_FLAGS:
+        raise ValueError(f"Unknown subscription flag: {flag}")
+    try:
+        rows = d1_query(f"SELECT chat_id FROM bot_subscribers WHERE {flag} = true")
+    except Exception as e:
+        log.warning("subscriber_chats(%s) failed: %s", flag, e)
+        return []
+    return [str(r["chat_id"]) for r in rows if r.get("chat_id")]
+
+
+def broadcast_to_subscribers(text: str, flag: str, exclude: str | None = None) -> int:
+    """Отправить текст всем подписчикам с флагом. exclude — chat_id, которому уже ушло (админ)."""
+    sent = 0
+    for cid in subscriber_chats(flag):
+        if exclude is not None and str(cid) == str(exclude):
+            continue
+        if send_message(text, cid):
+            sent += 1
+    if sent:
+        log.info("Broadcast %s: %d подписчиков", flag, sent)
+    return sent

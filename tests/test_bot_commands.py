@@ -73,3 +73,23 @@ def test_format_fakes_top10_and_source():
 def test_format_fakes_missing_fields():
     t = format_fakes({"fakes": [{"title": "тільки заголовок"}]})
     assert "тільки заголовок" in t and "повний розбір" not in t
+
+def test_subscriber_defaults_only_laws_signed():
+    """Новий користувач /start отримує лише «Закони, що змінюють життя»; решта — вимкнено."""
+    from telegram_bot import ensure_subscriber, db_query, db_exec, sub_keyboard
+
+    cid = -1000000001
+    db_exec("DELETE FROM bot_subscribers WHERE chat_id = %s", [cid])
+    try:
+        ensure_subscriber(cid)
+        row = db_query(
+            "SELECT laws_signed, digest, attacks, weekly, eu, status FROM bot_subscribers WHERE chat_id = %s",
+            [cid])[0]
+        assert row == {"laws_signed": True, "digest": False, "attacks": False,
+                       "weekly": False, "eu": False, "status": False}
+        labels = [b.text for row_ in sub_keyboard(cid).inline_keyboard for b in row_]
+        assert any("Закони, що змінюють життя: ✅" in l for l in labels)
+        assert any("Щоденний дайджест: ❌" in l for l in labels)
+        assert any("Інфоатаки: ❌" in l for l in labels)
+    finally:
+        db_exec("DELETE FROM bot_subscribers WHERE chat_id = %s", [cid])

@@ -211,7 +211,8 @@ def broadcast_subscribers(cur, text):
     основного алерта (подписка может быть прочитана отдельным соединением).
     """
     try:
-        cur.execute("SELECT chat_id FROM bot_subscribers WHERE attacks = true")
+        cur.execute("SELECT chat_id FROM bot_subscribers WHERE attacks = true AND chat_id::text <> %s",
+                    (str(TG_CHAT_ID),))
         chat_ids = [r[0] for r in cur.fetchall()]
     except Exception as e:
         log(f"WARN subscribers query: {e}")

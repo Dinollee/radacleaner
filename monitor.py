@@ -5,9 +5,11 @@ import sys
 import time
 from datetime import datetime, timedelta
 
-from src.config import log
+from src.config import log, TELEGRAM_CHAT_ID
 from src.d1_client import d1_exec, d1_query
-from src.telegram_notifier import chunk_blocks, esc, format_citizen_impact, send_message
+from src.telegram_notifier import (
+    broadcast_to_subscribers, chunk_blocks, esc, format_citizen_impact, send_message,
+)
 
 QUIET_HOURS_START = 23
 QUIET_HOURS_END = 8
@@ -253,13 +255,6 @@ def is_quiet_hours():
     return h >= QUIET_HOURS_START or h < QUIET_HOURS_END
 
 
-def _laws_signed_enabled():
-    """Перевірити, чи увімкнено laws_signed підписку для відправки пушів."""
-    rows = d1_query("SELECT laws_signed FROM bot_subscribers WHERE laws_signed = true LIMIT 1")
-    # Якщо немає рядків — значить ніхто не відписався, шлемо за замовчуванням
-    return len(rows) == 0 or bool(rows[0].get("laws_signed"))
-
-
 
 # Підписані закони з citizen_impact — окремі пуши (B variant)
 SIGNED_LAW_IMPACT = {}  # bill_id -> parsed impact (accumulated during run_monitor)
@@ -306,9 +301,9 @@ def run_monitor(test_mode=False, force=False):
     status_changes = [c for c in changes if c["change_type"] == "status_change"]
 
     # B variant: окремий пуш для законів stage 4 з citizen_impact
+    # (адмін-чат + підписники laws_signed; для нового користувача це єдина розсилка за замовчуванням)
     processed_ids = []
-    if _laws_signed_enabled():
-        _fetch_laws_with_impact(status_changes)
+    _fetch_laws_with_impact(status_changes)
     sent_impact_ids = set()
     for bill_id, impact in SIGNED_LAW_IMPACT.items():
         # Знайти інформацію про цей закон серед status_changes
@@ -317,6 +312,7 @@ def run_monitor(test_mode=False, force=False):
             for msg in _format_law_impact_messages(info, impact):
                 if not test_mode:
                     send_message(msg)
+                    broadcast_to_subscribers(msg, "laws_signed", exclude=TELEGRAM_CHAT_ID)
                     time.sleep(0.5)
                 else:
                     log.info("[TEST] LAW IMPACT #%s: %s", info["bill_number"], msg[:200])
@@ -329,6 +325,7 @@ def run_monitor(test_mode=False, force=False):
         msg = format_new_bill_message(bill)
         if not test_mode:
             send_message(msg)
+            broadcast_to_subscribers(msg, "status", exclude=TELEGRAM_CHAT_ID)
             time.sleep(0.5)
         else:
             log.info("[TEST] %s", msg[:200])
@@ -341,6 +338,7 @@ def run_monitor(test_mode=False, force=False):
             # Під час тихих годин — один стислий дайджест замість груп
             msg = format_status_update_group(remaining[:30])
             send_message(msg)
+            broadcast_to_subscribers(msg, "status", exclude=TELEGRAM_CHAT_ID)
             time.sleep(0.3)
             processed_ids.extend([c["change_id"] for c in remaining])
         else:
@@ -349,6 +347,7 @@ def run_monitor(test_mode=False, force=False):
                 msg = format_status_update_group(chunk)
                 if not test_mode:
                     send_message(msg)
+                    broadcast_to_subscribers(msg, "status", exclude=TELEGRAM_CHAT_ID)
                     time.sleep(0.3)
                 else:
                     log.info("[TEST] %s", msg[:200])
@@ -403,6 +402,7 @@ def check_high_risk_alerts(test_mode=False):
 
         if not test_mode:
             send_message(msg)
+            broadcast_to_subscribers(msg, "status", exclude=TELEGRAM_CHAT_ID)
             time.sleep(0.5)
         else:
             log.info("[TEST] HIGH RISK: #%s toxicity=%.2f — %s", bn, toxicity, title[:50])

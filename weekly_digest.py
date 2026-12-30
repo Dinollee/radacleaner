@@ -19,7 +19,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.d1_client import d1_query
-from src.telegram_notifier import send_message
+from src.config import TELEGRAM_CHAT_ID
+from src.telegram_notifier import broadcast_to_subscribers, send_message
 
 try:
     from src.llm_client import llm_completion_raw, _parse_json
@@ -272,6 +273,7 @@ def main():
         print(text)
     else:
         send_message(text)
+        broadcast_to_subscribers(text, "weekly", exclude=TELEGRAM_CHAT_ID)
         print(f"Weekly digest sent ({len(text)} chars, {len(summary)} LLM bullets)")
 
 

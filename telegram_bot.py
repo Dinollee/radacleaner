@@ -95,18 +95,35 @@ def build_fakes_text():
     return format_fakes(digest)
 
 
+def ensure_subscriber(chat_id):
+    """Реєструє користувача бота з дефолтними підписками (тільки «Закони, що змінюють життя»)."""
+    db_exec(
+        "INSERT INTO bot_subscribers (chat_id, subscribed_at) VALUES (%s, now()) "
+        "ON CONFLICT (chat_id) DO NOTHING",
+        [chat_id])
+
+
 def sub_keyboard(chat_id):
-    row = db_query("SELECT attacks, digest, laws_signed FROM bot_subscribers WHERE chat_id = %s", [chat_id])
-    atk = bool(row and row[0]["attacks"])
-    dig = bool(row and row[0]["digest"])
-    laws = bool(row and row[0].get("laws_signed"))
+    rows = db_query(
+        "SELECT attacks, digest, laws_signed, weekly, eu, status FROM bot_subscribers WHERE chat_id = %s",
+        [chat_id])
+    row = rows[0] if rows else {"laws_signed": True}
+
+    def state(field, default=False):
+        v = row.get(field)
+        return bool(default if v is None else v)
+
+    def btn(label, field, cb, default=False):
+        return InlineKeyboardButton(
+            f"{label}: {'✅ увімк' if state(field, default) else '❌ вимк'}", callback_data=cb)
+
     return InlineKeyboardMarkup([
-        [InlineKeyboardButton(f"🚨 Атаки: {'✅ увімк' if atk else '❌ вимк'}",
-                              callback_data="sub_toggle_attacks")],
-        [InlineKeyboardButton(f"📰 Дайджест: {'✅ увімк' if dig else '❌ вимк'}",
-                              callback_data="sub_toggle_digest")],
-        [InlineKeyboardButton(f"📜 Закони: {'✅ увімк' if laws else '❌ вимк'}",
-                              callback_data="sub_toggle_laws")],
+        [btn("📜 Закони, що змінюють життя", "laws_signed", "sub_toggle_laws", default=True)],
+        [btn("📰 Щоденний дайджест", "digest", "sub_toggle_digest")],
+        [btn("📅 Тижневий підсумок", "weekly", "sub_toggle_weekly")],
+        [btn("🚨 Інфоатаки", "attacks", "sub_toggle_attacks")],
+        [btn("🇪🇺 Євроінтеграція", "eu", "sub_toggle_eu")],
+        [btn("🔄 Нові законопроекти та зміни статусів", "status", "sub_toggle_status")],
         [InlineKeyboardButton("🗑 Видалити мене повністю", callback_data="sub_off")],
     ])
 
@@ -125,9 +142,13 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("ℹ️ Допомога", callback_data="help")],
     ]
     reply = InlineKeyboardMarkup(keyboard)
+    ensure_subscriber(update.effective_chat.id)
     await update.message.reply_text(
         "🛡 <b>Страж Демократії</b>\n\n"
         "Моніторинг законопроектів Верховної Ради IX скликання.\n\n"
+        "📜 За замовчуванням ти отримуєш сповіщення про підписані закони, "
+        "що змінюють життя громадян. Інші розсилки (дайджест, інфоатаки, "
+        "євроінтеграція) можна увімкнути в /sub.\n\n"
         "Оберіть дію:",
         reply_markup=reply,
         parse_mode="HTML",
@@ -292,11 +313,17 @@ async def cmd_fakes(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_sub(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
+    ensure_subscriber(chat_id)
     await update.message.reply_text(
         "🔔 <b>Підписки на сповіщення</b>\n\n"
-        "🚨 <b>Атаки</b> — пуш, коли ≥4 каналів синхронно поширюють один нарратив.\n"
-        "📰 <b>Дайджест</b> — щоденне зведення проєкту у твій чат.\n"
-        "📜 <b>Закони</b> — пуш про підписані закони зі змінами для громадян.\n\n"
+        "За замовчуванням увімкнено лише 📜 <b>Закони, що змінюють життя</b> — пуш, коли "
+        "підписано закон із поясненням «що зміниться для громадянина».\n\n"
+        "Опційно (увімкни, якщо потрібно):\n"
+        "📰 <b>Щоденний дайджест</b> — зведення змін за день (20:00).\n"
+        "📅 <b>Тижневий підсумок</b> — огляд тижня (пн 08:00).\n"
+        "🚨 <b>Інфоатаки</b> — пуш, коли ≥4 каналів синхронно поширюють один наратив.\n"
+        "🇪🇺 <b>Євроінтеграція</b> — новини про переговорні кластери та реформи.\n"
+        "🔄 <b>Нові законопроекти та зміни статусів</b> — стрічка всіх змін (гучно).\n\n"
         "Твій статус:",
         reply_markup=sub_keyboard(chat_id),
         parse_mode="HTML",
@@ -513,20 +540,27 @@ async def callback_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
 
     if query.data == "sub_menu":
+        ensure_subscriber(query.message.chat_id)
         await query.edit_message_text(
             "🔔 <b>Підписки на сповіщення</b>\n\n"
+            "За замовчуванням увімкнено лише 📜 Закони, що змінюють життя. "
             "Керуй тим, що приходитиме у твій чат:",
             reply_markup=sub_keyboard(query.message.chat_id),
             parse_mode="HTML",
         )
         return
 
-    if query.data in ("sub_toggle_attacks", "sub_toggle_digest", "sub_toggle_laws"):
+    if query.data in ("sub_toggle_attacks", "sub_toggle_digest", "sub_toggle_laws",
+                      "sub_toggle_weekly", "sub_toggle_eu", "sub_toggle_status"):
         chat_id = query.message.chat_id
+        ensure_subscriber(chat_id)
         field = {
             "sub_toggle_attacks": "attacks",
             "sub_toggle_digest": "digest",
             "sub_toggle_laws": "laws_signed",
+            "sub_toggle_weekly": "weekly",
+            "sub_toggle_eu": "eu",
+            "sub_toggle_status": "status",
         }[query.data]
         db_exec(
             f"""INSERT INTO bot_subscribers (chat_id, {field}, subscribed_at)
