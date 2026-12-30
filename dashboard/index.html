@@ -458,6 +458,39 @@ tr.former-deputy:hover td { opacity: 0.75; }
   .lc-panel-tools { min-width: 0; width: 100%; }
   .lc-panel-tools input { max-width: none; }
 }
+
+/* Home: how a bill becomes law */
+#sec-dashboard{max-width:640px;margin:0 auto}
+#sec-dashboard h1{font-size:28px;line-height:1.2;margin:8px 0 20px}
+#sec-dashboard h2{font-size:19px;margin:48px 0 8px}
+.hm-mut{color:var(--text2);font-size:14px}
+.hm-waffle{display:grid;grid-template-columns:repeat(20,1fr);gap:4px}
+.hm-waffle i{aspect-ratio:1;border-radius:3px;background:var(--border)}
+.hm-waffle .law{background:var(--green)}.hm-waffle .work{background:var(--blue)}
+.hm-legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin:12px 0;font-size:14px}
+.hm-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--border)}
+.hm-legend .law::before{background:var(--green)}.hm-legend .work::before{background:var(--blue)}
+#sec-dashboard ol,#sec-dashboard ul{list-style:none}
+.hm-btn{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;width:100%}
+.hm-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hm-step{position:relative;padding-left:44px}
+.hm-step::before{content:"";position:absolute;left:13px;top:36px;bottom:-8px;width:2px;background:var(--border)}
+.hm-step:last-child::before{display:none}
+.hm-dot{position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;border:2px solid var(--blue);display:grid;place-items:center;font-size:13px;font-weight:600}
+.hm-step.final .hm-dot{background:var(--green);border-color:var(--green);color:var(--bg)}
+.hm-step.halt .hm-dot{border-color:var(--border);color:var(--text2)}
+.hm-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0}
+.hm-row b{display:block}
+.hm-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.hm-n small{display:block;font-weight:400;color:var(--text2);font-size:12px}
+.hm-more{padding:0 0 16px;font-size:14px}
+.hm-more[hidden]{display:none}
+.hm-more p{margin:0 0 8px}
+.hm-more li{border-top:1px solid var(--border)}
+.hm-more li .hm-btn{padding:8px 0}
+.hm-link{color:var(--blue);background:none;border:0;cursor:pointer;font:inherit;font-size:14px;padding:8px 0}
+.hm-laws>li{border-top:1px solid var(--border)}
+.hm-laws>li>.hm-btn{padding:14px 0}
 </style>
 </head>
 <body>
@@ -482,64 +515,16 @@ tr.former-deputy:hover td { opacity: 0.75; }
 
   <!-- DASHBOARD = HOME: lifecycle map + signed laws feed -->
   <div id="sec-dashboard" class="section active">
-    <section class="home-hero" aria-labelledby="home-title">
-      <div class="home-kicker">Верховна Рада IX скликання — простою мовою</div>
-      <h1 id="home-title">Як народжуються закони</h1>
-      <p class="home-lead">Що зараз відбувається із законопроєктами та що змінять уже підписані закони. Натисніть на етап, щоб побачити список, або відкрийте закон, щоб дізнатися, що було і що стане.</p>
-    </section>
-
-    <section class="home-block" aria-labelledby="lc-title">
-      <div class="home-block-head">
-        <div>
-          <h2 id="lc-title">Життєвий цикл законопроєкту</h2>
-          <p class="home-block-sub">Шлях від подання до підпису — і що буває, якщо законопроєкт не ухвалюють. Показано законопроєкти, без постанов та інших актів.</p>
-        </div>
-      </div>
-      <div class="lc-flow" id="lc-flow">
-        <div class="lc-skeleton">Завантаження карти етапів…</div>
-      </div>
-      <div class="lc-branch" id="lc-branch"></div>
-    </section>
-
-    <section class="card lc-panel" id="lc-panel" style="display:none" aria-live="polite">
-      <div class="lc-panel-head">
-        <div style="min-width:0">
-          <div class="card-title" id="lc-panel-title"></div>
-          <div class="lc-panel-sub" id="lc-panel-sub"></div>
-        </div>
-        <div class="lc-panel-tools">
-          <input type="text" id="lc-search" placeholder="Пошук у цьому етапі…" aria-label="Пошук у вибраному етапі">
-          <button type="button" class="back-btn" id="lc-close" aria-label="Закрити список етапу">✕</button>
-        </div>
-      </div>
-      <div id="lc-list" class="law-list"></div>
-      <div class="law-more-wrap"><button type="button" class="law-more-btn" id="lc-more" style="display:none">Показати ще</button></div>
-    </section>
-
-    <section class="home-block" id="law-feed" aria-labelledby="feed-title">
-      <div class="home-block-head">
-        <div>
-          <h2 id="feed-title">Останні підписані закони</h2>
-          <p class="home-block-sub">Коротко за текстом закону: що було і що стане. Підписання не означає, що закон уже діє — дата набрання чинності може бути пізнішою.</p>
-        </div>
-        <div class="feed-count" id="law-feed-count"></div>
-      </div>
-      <div class="feed-toolbar">
-        <div class="feed-tabs" role="tablist" aria-label="Фільтр законів">
-          <button type="button" class="feed-tab active" data-feed-mode="impact" role="tab" aria-selected="true">Що зміниться для людини</button>
-          <button type="button" class="feed-tab" data-feed-mode="signed" role="tab" aria-selected="false">Усі підписані закони</button>
-        </div>
-        <input type="search" id="law-feed-search" class="feed-search" placeholder="Пошук за назвою, номером чи темою…" aria-label="Пошук законів">
-      </div>
-      <div class="tag-chips" id="law-tag-chips" role="group" aria-label="Кого стосується закон"></div>
-      <div class="law-feed-list" id="law-feed-list">
-        <div class="loading"><div class="spinner"></div> Завантаження законів…</div>
-      </div>
-      <div class="law-more-wrap"><button type="button" class="law-more-btn" id="law-feed-more" style="display:none">Показати ще</button></div>
-      <div class="home-analytics-link">
-        <button type="button" class="law-link-btn" data-jump-section="analytics">📊 Розширений аналіз: ризики, рейтинги депутатів, інші розділи →</button>
-      </div>
-    </section>
+    <h1 id="hm-title">Як законопроєкт стає законом</h1>
+    <div class="hm-waffle" id="hm-waffle" role="img" aria-label="Доля законопроєктів"></div>
+    <div class="hm-legend" id="hm-legend"></div>
+    <p class="hm-mut" id="hm-days"></p>
+    <h2>Шлях закону</h2>
+    <p class="hm-mut">Праворуч — скільки законопроєктів на цьому кроці. Натисніть крок, щоб дізнатися більше.</p>
+    <ol id="hm-path"></ol>
+    <h2>Що змінюють нові закони</h2>
+    <ol class="hm-laws" id="hm-laws"><li class="hm-mut">Завантаження…</li></ol>
+    <p class="hm-mut">Пояснення створені ШІ — перевіряйте за текстом закону. Постанови та інші акти в підрахунках не враховані.</p>
   </div>
 
   <!-- ADVANCED ANALYTICS (old overview widgets moved out of the main screen) -->
@@ -1383,20 +1368,19 @@ function factionColor(faction) {
 }
 
 // === HOME: lifecycle map + signed laws impact feed ===
-const LC_STAGES = {
-  registered: { title: 'Зареєстровано', desc: 'Законопроєкт подано до Верховної Ради', step: '1', icon: '📝' },
-  committee: { title: 'Опрацювання в комітеті', desc: 'Вивчають у профільному комітеті', step: '2', icon: '🏛' },
-  second_reading: { title: 'Друге читання', desc: 'Готують до голосування в залі', step: '3', icon: '📋' },
-  president: { title: 'На підпис Президенту', desc: 'Схвалено Радою, чекає підпису', step: '4', icon: '✍️' },
-  signed: { title: 'Закон підписано', desc: 'Набув статусу закону', step: '5', icon: '✅' },
-};
-const LC_STAGE_ORDER = ['registered', 'committee', 'second_reading', 'president', 'signed'];
-let _lifecycleCounts = null;
-let _stageState = null;
-let _stageReq = 0;
-let _feedReq = 0;
-const _lawState = { mode: 'impact', tag: '', q: '', offset: 0, limit: 9, total: 0, loading: false, tagCounts: [] };
-
+const HM_STEPS=[
+ ['registered','Подання','Депутат, Кабмін або Президент вносить текст','Право законодавчої ініціативи мають лише вони. Законопроєкт отримує номер і передається в комітет.'],
+ ['committee','Комітет і 1-ше читання','Комітет вивчає, зала вирішує: чи потрібен такий закон','Комітет дає висновок. Потім зала голосує за основу: потрібно щонайменше 226 голосів із 450.'],
+ ['second_reading','2-ге читання','Депутати правлять текст по статтях','Комітет збирає поправки, зала голосує за них і за закон у цілому (226+). Складні законопроєкти можуть піти на 3-тє читання.'],
+ ['president','Президент','Підписує або повертає з вето — 15 днів','Вето Рада може подолати 300 голосами. Тоді Президент зобов’язаний підписати.'],
+ ['signed','Закон','Опубліковано — починає діяти','Набирає чинності через 10 днів після офіційного опублікування, якщо в самому законі не вказано інше.'],
+ ['rejected','Зупинено','Відхилено або знято — можливо на етапах до підпису','Законопроєкт не набрав голосів, його відкликали або зняли з розгляду.']
+];
+function shares(v){ // whole percents that add up to 100
+ const t=v.reduce((a,b)=>a+b,0),raw=v.map(x=>x*100/t),out=raw.map(Math.floor);
+ raw.map((x,i)=>[x-out[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,100-out.reduce((a,b)=>a+b,0)).forEach(([,i])=>out[i]++);
+ return out;
+}
 function fmtCount(n) { return Number(n || 0).toLocaleString('uk-UA'); }
 
 function actUrl(act) {
@@ -1404,118 +1388,89 @@ function actUrl(act) {
   return 'https://zakon.rada.gov.ua/laws/show/' + encodeURIComponent(latin);
 }
 
+function hmShares(values) { // цілі відсотки, що в сумі дають 100
+  const total = values.reduce((a, b) => a + b, 0);
+  if (!total) return values.map(() => 0);
+  const raw = values.map(x => x * 100 / total), out = raw.map(Math.floor);
+  raw.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0])
+    .slice(0, 100 - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => out[i]++);
+  return out;
+}
+
+function hmRenderPath(c) {
+  document.getElementById('hm-path').innerHTML = HM_STEPS.map(([k, name, short, long], i) => `<li class="hm-step ${k === 'signed' ? 'final' : k === 'rejected' ? 'halt' : ''}">
+    <span class="hm-dot">${k === 'rejected' ? '✕' : i + 1}</span>
+    <button type="button" class="hm-btn hm-row" data-hm-step="${k}" aria-expanded="false"><span><b>${name}</b><span class="hm-mut">${short}</span></span>
+    <span class="hm-n">${c ? fmtCount(c[k]) : '—'}<small>${k === 'signed' || k === 'rejected' ? 'усього' : 'зараз тут'}</small></span></button>
+    <div class="hm-more" hidden><p>${long}</p><ul></ul><button type="button" class="hm-link" data-hm-next="${k}" hidden>Показати ще</button></div></li>`).join('');
+}
+
+async function hmLoadStage(box, stage) {
+  const ul = box.querySelector('ul'), next = box.querySelector('[data-hm-next]');
+  if (box.dataset.busy) return;
+  box.dataset.busy = '1';
+  next.hidden = true;
+  const offset = Number(box.dataset.offset || 0);
+  if (!offset) ul.innerHTML = '<li class="hm-mut">Завантаження…</li>';
+  try {
+    const d = await api(`/api/laws?mode=stage&stage=${stage}&limit=5&offset=${offset}`);
+    const rows = d.laws.map(l => `<li><button type="button" class="hm-btn" data-law-open="${l.id}">№${escHtml(l.bill_number)} · ${escHtml(l.title)}</button></li>`).join('');
+    if (!offset) ul.innerHTML = rows || '<li class="hm-mut">Зараз порожньо</li>';
+    else ul.insertAdjacentHTML('beforeend', rows);
+    box.dataset.offset = offset + d.laws.length;
+    next.hidden = !d.laws.length || offset + d.laws.length >= d.total;
+  } catch (e) {
+    if (!offset) ul.innerHTML = '<li class="hm-mut">Не вдалося завантажити. Натисніть «Показати ще».</li>';
+    next.hidden = false;
+  } finally {
+    delete box.dataset.busy;
+  }
+}
+
+function hmClick(e) {
+  const step = e.target.closest('[data-hm-step]');
+  if (step) {
+    const box = step.nextElementSibling;
+    box.hidden = !box.hidden;
+    step.setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden && !box.dataset.offset) hmLoadStage(box, step.dataset.hmStep);
+    return true;
+  }
+  const next = e.target.closest('[data-hm-next]');
+  if (next) { hmLoadStage(next.parentElement, next.dataset.hmNext); return true; }
+  const law = e.target.closest('[data-hm-law]');
+  if (law) {
+    const box = law.nextElementSibling;
+    box.hidden = !box.hidden;
+    law.setAttribute('aria-expanded', String(!box.hidden));
+    return true;
+  }
+  return false;
+}
+
+let _hmLoaded = false;
 async function loadDashboard() {
-  document.querySelector('#sec-dashboard .section-loading')?.remove();
-  loadLifecycle();
-  loadLawFeed(false);
-}
-
-async function loadLifecycle(force) {
-  const flow = document.getElementById('lc-flow');
-  if (!flow) return;
-  if (!force && _lifecycleCounts) { renderLifecycle(_lifecycleCounts); return; }
-  try {
-    const data = await api('/api/lifecycle');
-    _lifecycleCounts = data.counts || {};
-    renderLifecycle(_lifecycleCounts);
-  } catch (e) {
-    flow.innerHTML = '<div class="lc-skeleton" style="color:var(--red)">Не вдалося завантажити карту етапів</div>';
-  }
-}
-
-function renderLifecycle(counts) {
-  const flow = document.getElementById('lc-flow');
-  if (!flow) return;
-  flow.innerHTML = LC_STAGE_ORDER.map((key, i) => {
-    const s = LC_STAGES[key];
-    const n = counts[key] || 0;
-    const arrow = i < LC_STAGE_ORDER.length - 1 ? '<div class="lc-arrow" aria-hidden="true">→</div>' : '';
-    const hint = key === 'signed' ? 'Дивитись підписані закони ↓' : 'Показати список →';
-    return `<button class="lc-stage" type="button" data-lc-stage="${key}" aria-label="${s.title}: ${fmtCount(n)}">
-      <span class="lc-step">${s.step} · ${s.title}</span>
-      <span class="lc-icon" aria-hidden="true">${s.icon}</span>
-      <span class="lc-count">${fmtCount(n)}</span>
-      <span class="lc-desc">${s.desc}</span>
-      <span class="lc-hint">${hint}</span>
-    </button>${arrow}`;
-  }).join('');
-  const branch = document.getElementById('lc-branch');
-  if (branch) branch.innerHTML = `<span class="lc-branch-label">Або законопроєкт зупиняють:</span>
-    <button class="lc-stage lc-rejected" type="button" data-lc-stage="rejected" aria-label="Відхилено або знято: ${fmtCount(counts.rejected)}">
-      <span class="lc-step">Відхилено / знято</span>
-      <span class="lc-count">${fmtCount(counts.rejected)}</span>
-      <span class="lc-desc">Не ухвалено: відхилено, знято з розгляду чи відкладено</span>
-      <span class="lc-hint">Показати список →</span>
-    </button>`;
-}
-
-function billRowHtml(b) {
-  const date = b.act_date || b.status_changed_at || b.registration_date || b.updated_at;
-  const act = b.act_number ? `<span> · №${escHtml(b.act_number)}</span>` : '';
-  return `<button type="button" class="law-row" data-law-open="${b.id}">
-    <span class="law-row-num">№${escHtml(b.bill_number || '—')}</span>
-    <span class="law-row-main">
-      <span class="law-row-title">${escHtml(b.title || '')}</span>
-      <span class="law-row-meta">${escHtml(b.current_status || '')}${act}${date ? ' · ' + escHtml(formatDate(date)) : ''}</span>
-    </span>
-    <span class="law-row-arrow" aria-hidden="true">→</span>
-  </button>`;
-}
-
-async function openLifecycleStage(stage) {
-  const meta = stage === 'rejected' ? { title: 'Відхилено або знято' } : LC_STAGES[stage];
-  if (!meta) return;
-  document.querySelectorAll('.lc-stage').forEach(el => el.classList.toggle('active', el.dataset.lcStage === stage));
-  if (stage === 'signed') {
-    _lawState.tag = '';
-    _lawState.q = '';
-    const search = document.getElementById('law-feed-search');
-    if (search) search.value = '';
-    setFeedMode('signed');
-    document.getElementById('law-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
-  const panel = document.getElementById('lc-panel');
-  panel.style.display = 'block';
-  document.getElementById('lc-panel-title').textContent = meta.title;
-  document.getElementById('lc-panel-sub').textContent = 'Завантаження…';
-  const stageSearch = document.getElementById('lc-search');
-  stageSearch.value = '';
-  _stageState = { stage, offset: 0, limit: 20, q: '', total: 0 };
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  await loadStageBills(true);
-}
-
-async function loadStageBills(reset) {
-  if (!_stageState) return;
-  const state = _stageState;
-  const reqId = ++_stageReq;
-  if (reset) state.offset = 0;
-  const list = document.getElementById('lc-list');
-  const more = document.getElementById('lc-more');
-  more.style.display = 'none';
-  if (reset) list.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
-  const p = new URLSearchParams({ mode: 'stage', stage: state.stage, limit: state.limit, offset: state.offset });
-  if (state.q) p.set('q', state.q);
-  try {
-    const data = await api('/api/laws?' + p.toString());
-    if (reqId !== _stageReq) return;
-    state.total = data.total || 0;
-    const rows = data.laws || [];
-    const html = rows.map(billRowHtml).join('');
-    if (reset) list.innerHTML = html || '<div class="law-empty">Нічого не знайдено</div>';
-    else list.insertAdjacentHTML('beforeend', html);
-    state.offset += rows.length;
-    document.getElementById('lc-panel-sub').textContent =
-      `${fmtCount(state.total)} законопроєктів. Натисніть на рядок, щоб відкрити картку.`;
-    if (state.offset < state.total && rows.length) {
-      more.textContent = `Показати ще (${fmtCount(state.total - state.offset)})`;
-      more.style.display = 'inline-block';
-    }
-  } catch (e) {
-    if (reqId !== _stageReq) return;
-    list.innerHTML = '<div class="law-empty" style="color:var(--red)">Не вдалося завантажити список</div>';
-  }
+  if (_hmLoaded) return;
+  _hmLoaded = true;
+  hmRenderPath();
+  api('/api/lifecycle').then(({ counts: c, days }) => {
+    if (days) document.getElementById('hm-days').textContent = `Від подання до підпису: половина законів — до ${days.median} дн., кожен четвертий — понад ${days.p75} дн.`;
+    const [law, work, stop] = hmShares([c.signed, c.registered + c.committee + c.second_reading + c.president, c.rejected]);
+    document.getElementById('hm-title').textContent = `Зі 100 законопроєктів законом стають ${law}`;
+    const waffle = document.getElementById('hm-waffle');
+    waffle.innerHTML = '<i class="law"></i>'.repeat(law) + '<i class="work"></i>'.repeat(work) + '<i></i>'.repeat(stop);
+    waffle.setAttribute('aria-label', `Законом стали ${law}, у роботі ${work}, зупинені ${stop} зі 100`);
+    document.getElementById('hm-legend').innerHTML = `<span class="law">${law} стали законом</span><span class="work">${work} ще в роботі</span><span>${stop} зупинені</span>`;
+    hmRenderPath(c);
+  }).catch(() => { _hmLoaded = false; document.getElementById('hm-legend').textContent = 'Не вдалося завантажити цифри'; });
+  api('/api/laws?limit=5').then(d => {
+    document.getElementById('hm-laws').innerHTML = d.laws.map(l => {
+      const ci = l.citizen_impact || {};
+      return `<li><button type="button" class="hm-btn" data-hm-law aria-expanded="false">${escHtml(ci.headline || l.title)}</button>
+        <div class="hm-more" hidden><p class="hm-mut">${escHtml(l.title)}</p>${(ci.changes || []).map(x => `<p><b>${escHtml(x.who)}</b><br><span class="hm-mut">Було: ${escHtml(x.before)}</span><br>Стане: ${escHtml(x.after)}</p>`).join('')}
+        <button type="button" class="hm-link" data-law-open="${l.id}">Повна картка й голосування →</button></div></li>`;
+    }).join('');
+  }).catch(() => { _hmLoaded = false; document.getElementById('hm-laws').innerHTML = '<li class="hm-mut">Не вдалося завантажити закони</li>'; });
 }
 
 function renderChange(c, i) {
@@ -1526,109 +1481,6 @@ function renderChange(c, i) {
       <div class="law-after"><span>Стане</span>${escHtml(c.after || '—')}</div>
     </div>
   </div>`;
-}
-
-function lawCardHtml(l) {
-  const ci = l.citizen_impact || {};
-  const changes = Array.isArray(ci.changes) ? ci.changes : [];
-  const tags = Array.isArray(l.tags) ? l.tags : [];
-  const date = l.act_date || l.status_changed_at || l.updated_at;
-  const first = changes[0];
-  const rest = changes.slice(1);
-  return `<article class="law-card">
-    <div class="law-card-top">
-      <div class="law-card-meta">
-        <span class="law-card-num">№${escHtml(l.bill_number || '—')}</span>
-        ${l.act_number ? `<a class="law-card-act" href="${attr(actUrl(l.act_number))}" target="_blank" rel="noopener">${escHtml(l.act_number)} ↗</a>` : ''}
-        ${date ? `<span>${escHtml(formatDate(date))}</span>` : ''}
-      </div>
-      <div class="law-card-tags">${tags.map(t => `<span class="law-tag">${escHtml(t.label)}</span>`).join('')}</div>
-    </div>
-    <h3 class="law-card-title">${escHtml(l.title || '')}</h3>
-    ${ci.headline ? `<p class="law-card-headline">${escHtml(ci.headline)}</p>` : ''}
-    ${first ? renderChange(first, 1) : ''}
-    ${rest.length ? `<div class="law-card-more" data-law-extra="${l.id}" hidden>${rest.map((c, i) => renderChange(c, i + 2)).join('')}</div>` : ''}
-    <div class="law-card-actions">
-      ${rest.length ? `<button type="button" class="law-link-btn" data-law-toggle-extra="${l.id}" data-law-count="${rest.length}">Показати всі зміни (${changes.length})</button>` : ''}
-      <button type="button" class="law-link-btn" data-law-open="${l.id}">Деталі закону →</button>
-    </div>
-  </article>`;
-}
-
-function renderTagChips() {
-  const wrap = document.getElementById('law-tag-chips');
-  if (!wrap) return;
-  const tags = _lawState.tagCounts || [];
-  if (!tags.length) { wrap.innerHTML = ''; return; }
-  const all = `<button type="button" class="tag-chip${_lawState.tag ? '' : ' active'}" data-law-tag="">Усі теми</button>`;
-  wrap.innerHTML = all + tags.map(t => `<button type="button" class="tag-chip${_lawState.tag === t.key ? ' active' : ''}" data-law-tag="${attr(t.key)}">${escHtml(t.label)} <span class="tag-chip-count">${fmtCount(t.count)}</span></button>`).join('');
-}
-
-function setFeedMode(mode) {
-  _lawState.mode = mode === 'signed' ? 'signed' : 'impact';
-  document.querySelectorAll('.feed-tab').forEach(btn => {
-    const active = btn.dataset.feedMode === _lawState.mode;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', active ? 'true' : 'false');
-  });
-  loadLawFeed(false);
-}
-
-async function loadLawFeed(append) {
-  const state = _lawState;
-  if (append && state.loading) return;
-  const reqId = ++_feedReq;
-  if (!append) state.offset = 0;
-  state.loading = true;
-  const feed = document.getElementById('law-feed-list');
-  const more = document.getElementById('law-feed-more');
-  more.disabled = true;
-  if (!append) {
-    feed.innerHTML = '<div class="loading"><div class="spinner"></div> Завантаження законів…</div>';
-    more.style.display = 'none';
-  }
-  const p = new URLSearchParams({ mode: state.mode, limit: state.limit, offset: state.offset, q: state.q });
-  if (state.tag) p.set('tag', state.tag);
-  try {
-    const data = await api('/api/laws?' + p.toString());
-    if (reqId !== _feedReq) return;
-    state.total = data.total || 0;
-    const rows = data.laws || [];
-    const html = rows.map(lawCardHtml).join('');
-    if (append) feed.insertAdjacentHTML('beforeend', html);
-    else feed.innerHTML = html || '<div class="law-empty">За цим запитом нічого не знайдено. Спробуйте змінити тему або пошук.</div>';
-    state.offset += rows.length;
-    const countEl = document.getElementById('law-feed-count');
-    if (countEl) countEl.textContent = state.total ? `Знайдено: ${fmtCount(state.total)}` : '';
-    if (state.offset < state.total && rows.length) {
-      more.textContent = `Показати ще (${fmtCount(state.total - state.offset)})`;
-      more.style.display = 'inline-block';
-    } else {
-      more.style.display = 'none';
-    }
-    if (!append && Array.isArray(data.tagCounts)) {
-      state.tagCounts = data.tagCounts;
-      renderTagChips();
-    }
-  } catch (e) {
-    if (reqId !== _feedReq) return;
-    if (!append) feed.innerHTML = '<div class="law-empty" style="color:var(--red)">Не вдалося завантажити закони. Спробуйте пізніше.</div>';
-  } finally {
-    if (reqId === _feedReq) { state.loading = false; more.disabled = false; }
-  }
-}
-
-function toggleLawExtra(id, btn) {
-  const extra = document.querySelector(`[data-law-extra="${id}"]`);
-  if (!extra) return;
-  const hidden = extra.hasAttribute('hidden');
-  if (hidden) {
-    extra.removeAttribute('hidden');
-    btn.textContent = 'Згорнути зміни';
-  } else {
-    extra.setAttribute('hidden', '');
-    btn.textContent = `Показати всі зміни (${Number(btn.dataset.lawCount || 0) + 1})`;
-  }
 }
 
 async function openLawModal(id) {
@@ -1844,39 +1696,10 @@ document.addEventListener('click', e => {
   const voteToggle = e.target.closest('[data-law-vote-toggle]');
   if (voteToggle) { toggleLawVote(voteToggle.dataset.lawVoteToggle); return; }
 
-  const stageBtn = e.target.closest('.lc-stage[data-lc-stage]');
-  if (stageBtn) { openLifecycleStage(stageBtn.dataset.lcStage); return; }
+  if (hmClick(e)) return;
 
   const jump = e.target.closest('[data-jump-section]');
   if (jump) { navigateToSection(jump.dataset.jumpSection); return; }
-
-  const closeStage = e.target.closest('#lc-close');
-  if (closeStage) {
-    document.getElementById('lc-panel').style.display = 'none';
-    document.querySelectorAll('.lc-stage').forEach(el => el.classList.remove('active'));
-    _stageState = null;
-    return;
-  }
-
-  const moreStage = e.target.closest('#lc-more');
-  if (moreStage) { loadStageBills(false); return; }
-
-  const tab = e.target.closest('.feed-tab[data-feed-mode]');
-  if (tab) { setFeedMode(tab.dataset.feedMode); return; }
-
-  const tagChip = e.target.closest('.tag-chip[data-law-tag]');
-  if (tagChip) {
-    _lawState.tag = tagChip.dataset.lawTag || '';
-    renderTagChips();
-    loadLawFeed(false);
-    return;
-  }
-
-  const moreFeed = e.target.closest('#law-feed-more');
-  if (moreFeed) { loadLawFeed(true); return; }
-
-  const toggleExtra = e.target.closest('[data-law-toggle-extra]');
-  if (toggleExtra) { toggleLawExtra(toggleExtra.dataset.lawToggleExtra, toggleExtra); return; }
 
   const openLaw = e.target.closest('[data-law-open]');
   if (openLaw) { openLawModal(openLaw.dataset.lawOpen); return; }
@@ -3362,19 +3185,6 @@ document.addEventListener('change', e => {
 
 // === INIT ===
 function init() {
-  // Home: search in feed and in selected lifecycle stage
-  const feedSearch = document.getElementById('law-feed-search');
-  if (feedSearch) feedSearch.addEventListener('input', debounce(() => {
-    _lawState.q = feedSearch.value.trim();
-    loadLawFeed(false);
-  }, 350));
-  const stageSearch = document.getElementById('lc-search');
-  if (stageSearch) stageSearch.addEventListener('input', debounce(() => {
-    if (!_stageState) return;
-    _stageState.q = stageSearch.value.trim();
-    loadStageBills(true);
-  }, 300));
-
   // Bind filter inputs
   document.getElementById('bill-search').addEventListener('input', debouncedLoadBills);
   document.getElementById('bill-stage').addEventListener('change', () => { billsOffset = 0; loadBills(); });

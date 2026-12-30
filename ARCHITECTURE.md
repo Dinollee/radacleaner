@@ -80,9 +80,10 @@ Three categories:
 - **API**: `/api/deputies` returns `ked12`, `kedDisc12`, `kedLegis12`, `kedEff12`, `kedComm12`, `kedReq12`, `kedImpact12`, `kedRank12`
 
 ### Home dashboard (2026-12-30, dev)
-- Main screen (`dashboard/index.html`) = interactive bill lifecycle map + signed-law impact feed:
-  - lifecycle counts from `/api/lifecycle` (registered → committee → second_reading → president → signed, plus rejected branch); stage click loads `/api/laws?mode=stage&stage=...`
-  - feed from `/api/laws?mode=impact` (1 459 signed laws with `citizen_impact.changes`) or `mode=signed` (all 1 843 signed laws), filters `tag` + `q`, pagination, tags derived deterministically from `citizen_impact.who/headline`
+- Main screen (`dashboard/index.html`, `hm-*`) answers one question — how a bill becomes law:
+  - 100-square chart (became law / in progress / stopped; resolutions excluded) + registration→signature days, both from `/api/lifecycle` (`counts`, `days.median`, `days.p75`)
+  - vertical path of 6 steps (registration, committee + 1st reading, 2nd reading, President, law, stopped); a step expands its rules and bills via `/api/laws?mode=stage&stage=...`
+  - 5 latest laws from `/api/laws?mode=impact`, headline → було/стане → modal. Tag filters and search removed from the UI (API params remain)
   - law card opens `/api/laws/:id` modal (citizen impact, passings timeline, votes, sponsors, links)
   - roll-call votes in the modal: clicking a vote / «За · Проти · Утримались» expands the deputy list, lazily loaded from `/api/votes/:voteId/deputies`, with faction dots and vote filters
   - old hub widgets (threats/KPI/EU/info attacks/clubs/lobbying/schedule) moved to secondary section «Розширений аналіз»; header counters removed

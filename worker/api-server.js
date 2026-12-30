@@ -1022,7 +1022,15 @@ app.get('/api/lifecycle', async (req, res) => {
     const counts = { registered: 0, committee: 0, second_reading: 0, president: 0, signed: 0, rejected: 0, other: 0 };
     for (const r of rows) counts[r.key] = Number(r.count) || 0;
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
-    json(res, { counts, total, updated_at: new Date().toISOString() }, 200, 60);
+    // Днів від реєстрації до підпису (медіана і 75-й перцентиль) по підписаних законах
+    const [d] = await q(`
+      SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY n) AS median,
+             percentile_cont(0.75) WITHIN GROUP (ORDER BY n) AS p75
+      FROM (SELECT NULLIF(act_date, '')::date - NULLIF(substring(registration_date::text, 1, 10), '')::date AS n
+            FROM bills WHERE current_status = 'Закон підписано') t
+      WHERE n >= 0`);
+    const days = d && d.median != null ? { median: Math.round(d.median), p75: Math.round(d.p75) } : null;
+    json(res, { counts, total, days, updated_at: new Date().toISOString() }, 200, 60);
   } catch (e) { error(res, e.message, 500); }
 });
 
