@@ -103,13 +103,15 @@ def _is_ukrainian(text: str) -> bool:
     lat = sum(1 for c in text if c.isascii() and c.isalpha())
     if lat / max(ukr, 1) > 0.3:
         return False
-    # змішані слова на кшталт «wprowadжує» — латиниця і кирилиця в одному слові
+    # змішані слова на кшталт «wprowadжує» — латиниця і кирилиця в одному слові;
+    # дефісні сполуки («QR-код», «IT-сектор») законні — перевіряємо частини окремо
     for w in text.split():
-        w = w.strip(".,;:!?()«»\"'—-")
-        has_lat = any(c.isascii() and c.isalpha() for c in w)
-        has_cyr = any("\u0400" <= c <= "\u04FF" for c in w)
-        if has_lat and has_cyr:
-            return False
+        for part in w.split("-"):
+            part = part.strip(".,;:!?()«»\"'—–")
+            has_lat = any(c.isascii() and c.isalpha() for c in part)
+            has_cyr = any("\u0400" <= c <= "\u04FF" for c in part)
+            if has_lat and has_cyr:
+                return False
     return True
 
 
@@ -129,6 +131,8 @@ def _selftest() -> None:
     assert parse_impact('{"nope": []}') is None
     assert _is_ukrainian("Закон вводить новий статус та штрафи за знищення.")
     assert not _is_ukrainian("Закон wprowadжує новий статус.")  # змішане слово
+    assert _is_ukrainian("Виробник може додати QR-код на товар або упаковку.")  # дефісна сполука
+    assert _is_ukrainian("IT-сектор і PDF-файл — не помилка мови.")
     assert not _is_ukrainian("totally english headline here")  # суцільна латиниця
     assert _is_ukrainian("Штраф від 50 000 до 100 000 грн (до 30% площі).")  # цифри ОК
     print("selftest ok")
