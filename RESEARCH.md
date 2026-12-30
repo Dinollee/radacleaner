@@ -2751,3 +2751,266 @@ Gotcha: `d1_query` без параметрів → psycopg2 %-інтерполя
 - Залишкові помилки — це вже межа nemotron на chunk-етапі. Наступний крок
   (опційно): друга думка Noul-типу (Jev) саме на is_procedural з confidence
   порогом, або донавчання промпту на «опис процесу/стратегії».
+
+## МАЙБУТНЯ ЦІЛЬ — переїзд на інший сервер / Docker / Cloudflare limits (2026-10-20, НЕ ТЕРМІНОВО)
+
+Аналіз за запитом «сменити VPS або уехати на Cloudflare free». Рішення не
+ухвалене, розділ — для наступних сесій. Scope: інфраструктура, не код продукту.
+
+### Заміряний профіль навантаження
+
+| Компонент | Де | Ресурси |
+|---|---|---|
+| PostgreSQL 18.6 | окремий LAN-хост `192.168.1.244` | БД **4.9 GB** |
+| Express API (:8788) | `192.168.1.235` (4 vCPU i5, 7 GB RAM, диск 30 GB — **81%**) | RSS 57 MB, CPU 2.3 s за 2 год |
+| Telegram bot | там же | RSS 81 MB |
+| cloudflared tunnel | там же | RSS 59 MB |
+| analyze daemon | там же | RSS 21 MB |
+| night-batch (3 воркери) | там же | **пік RAM 5.3 GB**, ~2 хв CPU за ~20 хв |
+| 24 systemd-таймери (17 активних) | там же | — |
+| Dashboard (index.html 198 KB) | Cloudflare Pages | уже free, лімітів не торкається |
+
+БД по таблицях: `mp_votes` 3.75 GB / 7.62 M рядків, `law_versions` 633 MB /
+11.2 K, `bills` 172 MB / 15.7 K, `risk_assessments` 129 MB / 9.9 K,
+`mp_bills` 87 MB / 84.7 K, `bill_passings` 33 MB / 115 K, `votes` 30 MB,
+`bill_sponsors` 26 MB. Ріст: `mp_votes` ~0.7–1 M рядків/рік (+0.35 GB/рік),
+`law_versions` +0.1–0.3 GB/рік → **разом +0.5–0.7 GB/рік**.
+
+Трафік API: ~33 запити за 2 год після рестарту (≈400/день, включно з тестами).
+Реально — одиниці сесій на день. Тобто **ліміт запитів не є вузьким місцем**,
+вузьке місце — дані та фонові джоби.
+
+### Cloudflare Free — де саме упремось
+
+| Продукт / ліміт | Потреба | Коли впремося |
+|---|---|---|
+| **D1 Free: max 500 MB на БД**, 5 GB на акаунт | БД 4.9 GB | **Одразу. Імпорт неможливий.** 5 GB — сума всіх БД, не одна |
+| D1 Free: 5 M рядків читання/день | 1 завантаження дашборда ≈ 0.2–0.4 M (dashboard сканує bills 15.7 K кілька разів; календар — seq scan `bill_passings` 115 K) | **~15–25 повних сесій/день**; ~50 сторінок списку законів з'їдають 5 M |
+| D1 Free: 100 K записів/день | Імпорт 7.6 M голосів = 76 днів; рутина 5–50 K/день | Імпорт/бекфіл — одразу; рутина — запас є |
+| Workers Free: 100 K запитів/день | ~400/день | **Не ліміт** (~250× запас) |
+| Workers Free: **10 ms CPU, 128 MB RAM** | night-batch: PDF, 130 MB JSON, пік 5.3 GB | **Неможливо** (немає PyMuPDF/numpy/psycopg2, немає довгоживучих процесів) |
+| Workers Free: **5 cron-тригерів на акаунт** | 24 таймери, важкі джоби | Одразу; + 10 ms CPU на cron |
+| Hyperdrive Free: 100 K запитів/день | API ≈ 10–20 запитів/сесію | ~5–10 K сесій/день — ок, **але Postgres все одно треба хостити** |
+| Containers | Free немає; 25 GiB-год RAM у $5 | 24/7 8 GB ≈ $50–100+/міс; диск **ephemeral** → Postgres не поставити |
+| Pages | статика | Уже free, запас величезний |
+| R2 Free | 10 GB | Достатньо для dump'ів (1–2 GB, 7 daily + 4 weekly) |
+
+Стоппери для D1 навіть на платному тарифі: 10 GB max на БД (наші 4.9 GB —
+запас ~7–10 років), SQLite-діалект проти PostgreSQL-специфіки в
+`worker/api-server.js` (930 рядків) і ~40 Python-скриптах (`FILTER`, `to_char`,
+`AT TIME ZONE`, `ILIKE`, `jsonb`, `EXTRACT`, `ON CONFLICT`, bulk 460 рядків на
+голосування), D1 max row 2 MB / SQL 100 KB / 100 bind-параметрів,
+`psycopg2` → тільки HTTP. Це не порт, а переписування data-шару.
+
+**Висновок:** «усе на Cloudflare Free» = втрата ядра (голосування, LLM-аналіз,
+синки). Безкоштовно там лишаються тільки Pages, Tunnel і R2-бекапи — це вже
+використовується.
+
+### Рекомендована архітектура (best practice)
+
+```
+CF Pages (dashboard, free) → CF Tunnel (free) → VPS (Ubuntu 24.04, Docker Compose)
+  ├─ api        (node, 127.0.0.1:8788)
+  ├─ postgres   (volume pgdata, без publish-портів)
+  ├─ bot        (python)
+  ├─ cloudflared
+  └─ jobs       (той самий python-образ, запуск по systemd-таймерах)
+R2 / Storage Box → pg_dump (free 10 GB на R2)
+```
+
+Сайзинг: **4 vCPU / 8 GB RAM / 80 GB SSD — мінімум** (night-batch 5.3 GB +
+Postgres + page cache; swap 2–4 GB). Комфортно — **16 GB** (Hetzner CX42/CPX31).
+Диск 40 GB хватить, 80–160 GB з запасом. Орієнтир: **€7–14/міс**.
+
+Docker — так, але не «все в один контейнер». Postgres окремим сервісом з volume.
+Правила: `postgres:18.6-bookworm`, `shm_size: 256mb`, healthcheck `pg_isready`,
+`restart: unless-stopped`, порт не публікувати; API біндити на `127.0.0.1`;
+`./data` монтувати (sync_disinfo_channels пише `data/disinfo_channels.json`);
+таймери лишити на хості (`systemd` → `docker compose run --rm jobs python
+<script>.py`) — journald/таймаути/залежності вже є; night-batch окремим
+profile з `mem_limit: 6g`; логи — journald або json-file `max-size: 10m`;
+секрети лише через `env_file`, `chmod 600`.
+
+Скелет `docker-compose.yml`:
+
+```yaml
+services:
+  db:
+    image: postgres:18.6-bookworm
+    env_file: .env
+    volumes: [pgdata:/var/lib/postgresql/data]
+    shm_size: 256mb
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U $$POSTGRES_USER"], interval: 10s}
+    restart: unless-stopped
+  api:
+    build: ./worker
+    env_file: worker/.env
+    environment: {PG_HOST: db}
+    ports: ["127.0.0.1:8788:8788"]
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+  bot:
+    build: .
+    command: python telegram_bot.py
+    env_file: .env
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment: {TUNNEL_TOKEN: "${TUNNEL_TOKEN}"}
+    restart: unless-stopped
+  jobs:
+    build: .
+    profiles: ["jobs"]
+    env_file: .env
+    volumes: ["./data:/app/data"]
+volumes: {pgdata: {}}
+```
+
+### План міграції
+
+1. Новий VPS, Docker + compose, UFW (тільки 22), fail2ban, unattended-upgrades.
+2. `git clone`, `.env` (chmod 600), `DB_HOST=db`.
+3. `docker compose up -d db`, `pg_dump -Fc` зі старого хоста → restore
+   (швидше `pg_dump -Fd -j4`).
+4. Перевірка: `bills=15762`, `mp_votes=7622391`, `mps=460`, spot-check законів
+   і депутатів.
+5. Підняти `api`, `bot`, `tunnel`, перевірити через preview-домен.
+6. Перевести таймери на `docker compose run`, старі вимкнути.
+7. Перемкнути DNS/тунель; старий сервер і дамп тримати 1–2 тижні для відкату.
+8. Бекапи `pg_dump → R2` щодня + тест відновлення раз на місяць.
+   Вікно простою — 30–60 хв (переважно restore).
+
+### Знайдені ризики (виправити ДО переїзду)
+
+#### 1. Секрети БД у публічному репозиторії — КРИТИЧНО
+
+Уточнено 2026-10-20 (перевірено факти, не припущення):
+
+- **Це реальний production-пароль**, а не декоративний fallback: хеш збігається
+  з `PG_PASS` у `worker/.env`.
+- Пароль присутній у **15 файлах поточного дерева**:
+  `worker/api-server.js`, `telegram_bot.py`, `calc_kpi_v12.py`,
+  `calc_harmonization.py`, `calc_voting_clubs.py`, `calc_eu_llm.py`,
+  `calc_deputy_portraits.py`, `calc_interest_profiles.py`,
+  `backfill_citizen_impact.py`, `backfill_interest_sectors.py`,
+  `enrich_company_sectors.py`, `sync_eu_tracker.py`,
+  `sync_lobbying_registry.py`, `sync_nazk_declarations.py`,
+  `scripts/pilot_citizen_impact.py`. Частина — `DB_DSN = "host=... user=postgres
+  password=..."`, частина — `os.getenv(..., '<password>')`-fallback.
+- GitHub-репозиторій **публічний** (`Dinollee/radacleaner`, `private=false`),
+  пароль у ньому з 19.06.2026. Тобто він уже публічний, видалення рядка не
+  «закриває» витік — потрібна **ротація**.
+- DB-користувач — **`postgres` (superuser)**, `listen_addresses='*'`, БД на
+  `192.168.1.244` (приватна мережа за NAT).
+- Прямого маршруту з інтернету, найімовірніше, немає (API ходить через Tunnel,
+  port-forward не потрібен). Але це єдиний рубіж захисту:
+  - LAN — не межа: будь-який скомпрометований пристрій (роутер, IoT, гість)
+    одразу отримує суперюзерський доступ;
+  - глобальний IPv6 на DB-хості + відкритий firewall = доступ ззовні
+    (перевірити `ip -6 addr`, `ss -tlnp | grep 5432`, `ufw status` на .244);
+  - випадковий `forward 5432`, переїзд у хмару, TCP-маршрут у тунелі — і кред
+    уже відомий, скан/брутфорс не потрібні;
+  - superuser дає не лише читання: `DROP`/`ALTER`, `pg_read_file`,
+    `COPY ... FROM PROGRAM` → виконання команд ОС на DB-хості, далі pivot на
+    `.235` (де `.env` і GitHub PAT).
+- Пароль слабкий (6 цифр) — погано навіть без витоку.
+
+Мінімальний фікс: ротувати пароль (`ALTER ROLE`), прибрати всі 15 fallback'ів
+(тільки env), завести `api_ro` (SELECT) / `app_rw` (записи) замість `postgres`,
+на `.244` — `listen_addresses` тільки LAN IP, `pg_hba.conf` — лише `.235` +
+`scram-sha-256`, ufw 5432 тільки з `.235`. Чистка git-історії (`git-filter-repo`)
+— опційно і не замінює ротацію.
+
+#### 2. GitHub PAT у відкритому вигляді — КРИТИЧНО
+
+- У `.git/config` remote URL містить **classic PAT** (`ghp_…`, не fine-grained)
+  відкритим текстом; той самий токен лежить у `~/.git-credentials`
+  (`credential.helper=store`). Права `.git/config` — **664**, `.git-credentials`
+  — 600.
+- Скоупи токена: `repo`, `workflow`, `write:packages`, `delete:packages`,
+  `project` → доступ до **всіх** репозиторіїв акаунта, включно з правом
+  змінювати `.github/workflows/deploy.yml`.
+- Ризик: пуш у публічний репо → підміна workflow деплою → витяг
+  `CLOUDFLARE_API_TOKEN` з GitHub Secrets / дефейс дашборда. Один вкрадений
+  файл `.git/config` (або локальний користувач на хості) = supply-chain атака.
+- **Аудит 2026-10-20 (read-only через сам токен): ознак компрометації немає.**
+  Webhooks — 0, collaborators — лише `Dinollee`, deploy keys — 0, усі 425
+  workflow runs — від `Dinollee`, секрет у репо один (`CLOUDFLARE_API_TOKEN`,
+  створений 2026-06-07). Але токен вважається скомпрометованим.
+
+Фікс (порядок): 1) відкликати PAT у GitHub UI (classic PAT через API не
+відкликається) + перевірити Security log / Sessions / SSH keys / OAuth apps;
+2) перейти на SSH: `ssh-keygen -t ed25519`, додати `.pub` у GitHub,
+`git remote set-url origin git@github.com:Dinollee/radacleaner.git`;
+3) `rm ~/.git-credentials`, `git config --global --unset credential.helper`,
+`chmod 600 .git/config .env`; 4) перевірити `grep -rn "ghp_"` по `.gitconfig`,
+`.git-credentials`, history, `.git/config`.
+
+#### 3. Cloudflare API token — ротувати разом з PAT
+
+Оскільки PAT мав `workflow`, старий `CLOUDFLARE_API_TOKEN` міг бути викрадений.
+Створити новий токен у CF з мінімальним скоупом (**Account → Cloudflare Pages →
+Edit**, тільки свій акаунт), оновити GitHub Secret і локальний `.env`, старий —
+видалити. Перевірити CF Audit Log на сторонні деплої. Тест: `workflow_dispatch`
+або `npx wrangler pages deploy dashboard --project-name radacleaner-dashboard`.
+
+#### 4. Інші ризики
+
+1. `.env` у корені — права **664** → `chmod 600` (у git секрети не потрапили).
+2. **Немає бекапів Postgres.** У `/home/radamon/backups` лише старий
+   SQLite-архів від 21.08 (361 MB) — найнебезпечніше місце.
+3. Диск 81% (5.6 GB вільно), `/var/log` 1.4 GB, `night_batch.log` 38 MB без
+   ротації.
+4. **`numpy`** використовується (`calc_voting_clubs.py`), але відсутній у
+   `requirements.txt` → Docker-образ упаде в рантаймі.
+5. `api-server.js` слухає `*:8788` → закрити на `127.0.0.1`.
+6. Night-batch з `--force` щодня, пік 5.3 GB → на 8 GB VPS з локальним
+   Postgres ризик OOM: або 16 GB, або `--workers 2` + `mem_limit`.
+
+#### Чекліст безпеки (зробити до міграції, ~1 година)
+
+- [ ] Ротувати пароль Postgres; оновити `.env` + `worker/.env`; прибрати 15
+      fallback'ів (тільки env, падати голосно якщо змінна відсутня).
+- [ ] Ролі least-privilege: `api_ro` (SELECT), `app_rw` (DML); `postgres` — не
+      для застосунків.
+- [ ] `.244`: `listen_addresses` = LAN IP, `pg_hba.conf` — тільки `.235` +
+      `scram-sha-256`, ufw 5432 тільки з `.235`; перевірити IPv6/firewall.
+- [ ] Відкликати GitHub PAT; SSH-ключ; `set-url` без токена; видалити
+      `~/.git-credentials`; прибрати `credential.helper=store`.
+- [ ] Ротувати `CLOUDFLARE_API_TOKEN` (Pages:Edit), оновити Secret + `.env`,
+      видалити старий, перевірити Audit Log.
+- [ ] `chmod 600 .env .git/config`; перевірити `grep -rn "ghp_"` по диску.
+- [ ] Опційно: ruleset на `main`/`dev` (заборонити force-push/видалення) або
+      прибрати `on: push` з deploy-workflow і деплоїти вручну.
+- [ ] Опційно: `git-filter-repo` для історії (після ротації; публічні форки
+      все одно збережуть старий пароль).
+
+### Альтернативи при бюджеті $0
+
+- **Oracle Cloud Always Free (ARM)**: 4 OCPU / 24 GB / 200 GB — єдиний
+  безкоштовний варіант, що витримає стек. Мінуси: доступність ARM, рекламація
+  «простоюючих», без підтримки.
+- Render/Railway/Fly free — ефемерний диск, БД ≤1 GB, немає 24/7 важких джобів.
+- Neon/Supabase free — 0.5 GB проти наших 4.9 GB; платні $19–25/міс дорожче VPS.
+- Workers + Hyperdrive для API — безкоштовно (100 K запитів/день), але Postgres
+  і скрипти все одно потребують VPS; сенс лише як пізня оптимізація.
+
+### Підсумок
+
+- **Cloudflare Free для всього проєкту — ні**, ліміт настає одразу: D1 free
+  max 500 MB проти 4.9 GB, + 10 ms CPU / 128 MB / 5 cron роблять пайплайн
+  фізично невиконуваним.
+- **Best practice** — один VPS 4 vCPU / 8–16 GB / 80 GB, Docker Compose
+  (`db`, `api`, `bot`, `tunnel`, `jobs`), таймери на хості, Pages + Tunnel
+  лишаються на Cloudflare, бекапи в R2.
+- Трафік (~400 запитів/день) далекий від будь-яких лімітів; вузьке місце — дані
+  та фонові задачі, не запити.
+
+Статус: **відкладено, не терміново**. Пріоритети:
+(0) **безпека** — ротація пароля БД + GitHub PAT + Cloudflare token, прибрати
+секрети/fallback'и з коду (чекліст вище, ~1 година; корисно і без переїзду),
+(1) бекапи Postgres + ротація логів,
+(2) `docker-compose.yml` + Dockerfile'и + 24 systemd-обгортки,
+(3) власне міграція на VPS.
