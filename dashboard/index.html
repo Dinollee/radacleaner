@@ -3102,21 +3102,27 @@ async function loadVotingClubs() {
 // === THEME ===
 function applyTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
-  localStorage.setItem('theme', dark ? 'dark' : 'light');
+  try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (_) {} 
 }
 function toggleTheme() {
   const isDark = document.documentElement.classList.contains('dark');
   applyTheme(!isDark);
 }
 // Apply saved theme or respect system preference
-const savedTheme = localStorage.getItem('theme');
-if (savedTheme) {
-  applyTheme(savedTheme === 'dark');
-} else {
+try {
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme) {
+    applyTheme(savedTheme === 'dark');
+  } else {
+    applyTheme(window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+} catch (_) {
   applyTheme(window.matchMedia('(prefers-color-scheme: dark)').matches);
 }
 
-document.addEventListener('DOMContentLoaded', init);
+// Script sits at the end of <body>, so the DOM is ready. Call init directly:
+// DOMContentLoaded never fires if the page is injected into an already-loaded document.
+init();
 </script>
 </body>
 </html>
