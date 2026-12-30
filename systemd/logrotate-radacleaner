@@ -1,0 +1,17 @@
+# Radacleaner service logs (systemd StandardOutput=append:, root-owned, kept open)
+# copytruncate: systemd holds the fd in O_APPEND, so truncating in place is safe.
+/var/log/telegram_bot.log
+/var/log/night_batch.log
+/var/log/sync_bills.log
+{
+    daily
+    maxsize 20M
+    rotate 7
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    dateext
+    su root root
+}
