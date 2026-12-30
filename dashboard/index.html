@@ -665,7 +665,7 @@ tr.former-deputy:hover td { opacity: 0.75; }
         <div style="font-size:40px">🤖</div>
         <div style="flex:1;min-width:240px">
           <div style="font-size:15px;font-weight:600;margin-bottom:4px">Страж Демократії — у твоєму Telegram</div>
-          <div style="font-size:13px;color:var(--text2);line-height:1.5">Інформація про закони Верховної Ради, профілі депутатів за ІЕД, рейтинги євроінтеграції — без реєстрації, просто натисни Start.</div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.5">Закони Верховної Ради, профілі депутатів за ІЕД, рейтинги євроінтеграції, «що зміниться для громадянина» та інфоатаки — без реєстрації, просто натисни Start.</div>
         </div>
         <a href="https://t.me/RadaCleaner_bot" target="_blank" rel="noopener" style="background:var(--blue);color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700;font-size:14px;white-space:nowrap">Відкрити бота ↗</a>
       </div>
@@ -684,12 +684,12 @@ tr.former-deputy:hover td { opacity: 0.75; }
         <div style="border:1px solid var(--border);border-radius:8px;padding:14px;background:var(--bg2)">
           <div style="font-size:24px;margin-bottom:8px">2️⃣</div>
           <div style="font-weight:600;font-size:13.5px;margin-bottom:4px">Натисни «Старт»</div>
-          <div style="font-size:12.5px;color:var(--text2);line-height:1.5">Бот покаже меню з кнопками — жодних даних чи реєстрації не потрібно.</div>
+          <div style="font-size:12.5px;color:var(--text2);line-height:1.5">Бот покаже меню з кнопками. Реєстрація не потрібна: після Start ти автоматично підписаний на 📜 <b>«Закони, що змінюють життя»</b>.</div>
         </div>
         <div style="border:1px solid var(--border);border-radius:8px;padding:14px;background:var(--bg2)">
           <div style="font-size:24px;margin-bottom:8px">3️⃣</div>
           <div style="font-weight:600;font-size:13.5px;margin-bottom:4px">Користуйся</div>
-          <div style="font-size:12.5px;color:var(--text2);line-height:1.5">Обери закон, депутата чи рейтинг — або введи команду вручну (список нижче).</div>
+          <div style="font-size:12.5px;color:var(--text2);line-height:1.5">Обери закон, депутата чи рейтинг — або введи команду вручну. Інші розсилки вмикаються в <b>/sub</b>.</div>
         </div>
       </div>
     </div>
@@ -704,24 +704,39 @@ tr.former-deputy:hover td { opacity: 0.75; }
           <th style="padding:8px 6px">Команда</th><th style="padding:8px 6px">Що робить</th>
         </tr></thead>
         <tbody>
-          <tr><td style="padding:7px 6px"><code>/start</code></td><td style="padding:7px 6px">головне меню з кнопками</td></tr>
-          <tr><td style="padding:7px 6px"><code>/bill 14332</code></td><td style="padding:7px 6px">картка закону: назва, стадія, ризики ШІ, суть, автори</td></tr>
-          <tr><td style="padding:7px 6px"><code>/dep Гетманцев</code></td><td style="padding:7px 6px">профіль депутата: ІЕД, 6 компонентів, сигнали</td></tr>
-          <tr><td style="padding:7px 6px"><code>/top</code></td><td style="padding:7px 6px">топ депутатів за ІЕД</td></tr>
-          <tr><td style="padding:7px 6px"><code>/eu</code></td><td style="padding:7px 6px">рейтинг депутатів за євроінтеграцією</td></tr>
-          <tr><td style="padding:7px 6px"><code>/help</code></td><td style="padding:7px 6px">довідка</td></tr>
+          <tr><td style="padding:7px 6px"><code>/start</code></td><td style="padding:7px 6px">головне меню з кнопками; реєструє підписки (за замовчуванням — лише «Закони, що змінюють життя»)</td></tr>
+          <tr><td style="padding:7px 6px"><code>/bill 14332</code></td><td style="padding:7px 6px">картка закону: назва, статус і стадія, ризики ШІ, суть, автори, 👥 «Що зміниться для громадянина»</td></tr>
+          <tr><td style="padding:7px 6px"><code>/dep Гетманцев</code></td><td style="padding:7px 6px">профіль депутата: ІЕД (6 компонентів), профіль, попередження/сильні сторони</td></tr>
+          <tr><td style="padding:7px 6px"><code>/top</code></td><td style="padding:7px 6px">топ-10 депутатів за ІЕД</td></tr>
+          <tr><td style="padding:7px 6px"><code>/eu</code></td><td style="padding:7px 6px">топ-10 депутатів за євроінтеграцією</td></tr>
+          <tr><td style="padding:7px 6px"><code>/attacks</code></td><td style="padding:7px 6px">синхронні інфохвилі: коли ≥4 каналів поширюють один наратив (з посиланням на спростування)</td></tr>
+          <tr><td style="padding:7px 6px"><code>/fakes</code></td><td style="padding:7px 6px">ТОП перевірок фактчекерів за останню добу</td></tr>
+          <tr><td style="padding:7px 6px"><code>/sub</code></td><td style="padding:7px 6px">підписки на сповіщення: що приходитиме у твій чат (див. нижче)</td></tr>
+          <tr><td style="padding:7px 6px"><code>/off</code></td><td style="padding:7px 6px">видалити себе з підписників повністю</td></tr>
+          <tr><td style="padding:7px 6px"><code>/help</code></td><td style="padding:7px 6px">довідка по командах</td></tr>
         </tbody>
       </table>
-      <p style="margin:10px 0 0;font-size:12.5px;color:var(--text2)">💡 Після кнопки «📜 Закон за номером» можна просто надіслати номер (наприклад <code>14332</code>) — бот сам зрозуміє.</p>
+      <p style="margin:10px 0 0;font-size:12.5px;color:var(--text2)">💡 Після кнопки «📜 Закон за номером» можна просто надіслати номер (наприклад <code>14332</code>), а після «👤 Депутат» — прізвище: бот сам зрозуміє.</p>
     </div>
 
     <div class="card">
       <div class="card-header">
         <div class="card-title">🔔 Сповіщення від бота</div>
+        <div style="font-size:12px;color:var(--text2)">керування — /sub</div>
       </div>
-      <div style="font-size:13px;line-height:1.8;color:var(--text)">
-        <p style="margin:0 0 8px"><strong>Команди</strong> — для кожного, хто натиснув Start.</p>
-        <p style="margin:0"><strong>🔔 Персональні підписки:</strong> в меню бота («🔔 Підписки») увімкни 🚨 <b>Атаки</b> — і отримаєш пуш у власний чат, щойно ≥4 каналів синхронно поширять один нарратив (з посиланням на спростування). Прапорець 📰 <b>Дайджест</b> доставляє щоденне зведення проєкту. <code>/off</code> повністю видаляє тебе зі списку.</p>
+      <div style="font-size:13px;line-height:1.7;color:var(--text)">
+        <p style="margin:0 0 10px"><strong>📜 Закони, що змінюють життя — увімкнено за замовчуванням.</strong> Пуш приходить, коли закон підписано і він змінює життя громадян: коротко «Було → Стане» простою мовою, з посиланням на картку закону.</p>
+        <p style="margin:0 0 6px"><strong>Опційно</strong> (вмикається кнопками в <code>/sub</code>):</p>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:8px">
+          <tbody>
+            <tr><td style="padding:4px 6px;white-space:nowrap">📰 <b>Щоденний дайджест</b></td><td style="padding:4px 6px">зведення змін за день — щодня о 20:00</td></tr>
+            <tr><td style="padding:4px 6px;white-space:nowrap">📅 <b>Тижневий підсумок</b></td><td style="padding:4px 6px">огляд тижня: підписані закони, відхилені, ризиковані — щопонеділка о 08:00</td></tr>
+            <tr><td style="padding:4px 6px;white-space:nowrap">🚨 <b>Інфоатаки</b></td><td style="padding:4px 6px">пуш, щойно ≥4 каналів синхронно поширять один наратив (з посиланням на спростування)</td></tr>
+            <tr><td style="padding:4px 6px;white-space:nowrap">🇪🇺 <b>Євроінтеграція</b></td><td style="padding:4px 6px">новини про переговорні кластери, реформи та фінансування ЄС</td></tr>
+            <tr><td style="padding:4px 6px;white-space:nowrap">🔄 <b>Нові законопроекти та зміни статусів</b></td><td style="padding:4px 6px">стрічка всіх змін у ВРУ — гучно (кілька десятків повідомлень на тиждень)</td></tr>
+          </tbody>
+        </table>
+        <p style="margin:0;color:var(--text2)">Дані про тебе — лише chat_id і прапорці розсилок. <code>/off</code> видаляє запис повністю.</p>
       </div>
     </div>
   </div>
